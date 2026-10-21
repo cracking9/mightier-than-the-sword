@@ -103,7 +103,7 @@
     const btn = $('#pm-update');
     btn.textContent = running ? (j.stop ? 'Stopping…' : 'Stop updating') : 'Update';
     btn.classList.toggle('primary', !running);
-    $('#pm-step').textContent = running ? j.step : '';
+    $('#pm-step').textContent = running ? j.step : (j && j.state === 'done' && j.note) || '';
     const err = $('#pm-update-error');
     err.hidden = !(j && j.state === 'failed' && j.kind === 'update');
     if (!err.hidden) err.textContent = `Update failed: ${j.error}`;

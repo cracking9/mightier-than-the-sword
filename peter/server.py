@@ -325,6 +325,11 @@ def update_job(job):
     behind = int(git(job, "rev-list", "--count", "HEAD..main").strip() or 0)
     job["log"].append(f"{behind} new upstream commit(s)")
     if behind:
+        cards = subprocess.run(["/usr/bin/git", "diff", "--quiet", "HEAD", "main", "--", "src/data/content.json"],
+                               cwd=REPO, capture_output=True).returncode
+        if cards:
+            job["note"] = "The designers changed the cards: a story saved before this update can't be continued."
+            job["log"].append(job["note"])
         step(job, "Merging it into Peter's branch")
         try:
             git(job, "merge", "--no-edit", "-m", "Merge upstream main into peter-app (Update button)", "main")

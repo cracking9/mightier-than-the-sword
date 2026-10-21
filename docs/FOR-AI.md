@@ -22,7 +22,8 @@ server-side game, so an agent cannot play a move through the API. What the API c
   ⚙ → Saved games → Restore.
 - **Update:** `POST /api/update` pulls the designer's latest `main`, merges it into Peter's branch `peter-app`
   (never forced; a clash stops with nothing changed), runs the game's tests and builds. The old build keeps
-  running until the new one passes. Watch it with `GET /api/jobs/<id>`; stop with `POST /api/jobs/<id>/stop`.
+  running until the new one passes. When the designers changed the cards (`src/data/content.json`) the job says so
+  in `note`: saves made before it carry the old content hash and the game refuses to continue them. Watch it with `GET /api/jobs/<id>`; stop with `POST /api/jobs/<id>/stop`.
   `GET /api/update/check?fresh=1` says how many upstream commits are waiting.
 - **Who may call:** anything on the Mac itself. Over the tailnet the API answers only Peter's own devices:
   `tailscale serve` adds `Tailscale-User-Login` and it must be `peter@beard.blue` (tagged devices and other users
