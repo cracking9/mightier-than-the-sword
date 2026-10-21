@@ -1,0 +1,630 @@
+"""Peter's wrapper for Mightier than the Sword (MS): serves the built game on 127.0.0.1:42200.
+
+The tailnet name https://jaunt.tailc02ac4.ts.net:42200 reaches it through `tailscale serve` (tailnet only,
+never Funnel). The game itself is untouched upstream code; this server adds, at serve time, the iPad home-screen
+bits (manifest, icons, offline cache), the hidden pointer to /for-ai, and peter.js (⚙ Settings, save backups,
+Update, the purple out-of-date light). Every request must name an allowed Host; writes also need an allowed Origin
+(when sent) and a JSON body. Run by the launch agent blue.beard.mightier-than-the-sword:
+    python3.13 -I -u peter/server.py
+"""
+import hashlib
+import json
+import mimetypes
+import os
+import re
+import resource
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import uuid
+from datetime import datetime
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+PORT = 42200
+APP = "Mightier than the Sword"
+WINDOW_ID = "blue.beard.mightier-than-the-sword.window"
+REPO = Path(__file__).resolve().parent.parent
+PETER = REPO / "peter"
+BUILDS = REPO / ".peter-build"                       # builds a/b; the pointer says which one is live
+STATE = Path.home() / "Library/Application Support" / APP
+SAVES = STATE / "saves"
+NODE_BIN = Path.home() / ".nvm/versions/node/v26.10.0/bin"
+PAUSE_FLAG = Path.home() / "Library/Application Support/BackupPause/network-paused"
+ALTTAB = Path.home() / "Library/Application Support/Beard Blue/alttab-hidden.json"
+REQUESTS = Path.home() / "Second Brain/.inbox/requests.jsonl"
+SAVE_KEY_RE = re.compile(r"^mtts[\w.-]{0,60}$")
+
+TAILNET = "jaunt.tailc02ac4.ts.net"
+ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", f"{TAILNET}:{PORT}", TAILNET}
+ALLOWED_ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}", f"https://{TAILNET}:{PORT}"}
+
+API = [
+    ("GET", "/api", "this list", ""),
+    ("GET", "/api/health", "ok, app, port, footprint_mb, code_waiting, page_hash, build {commit, built_at}", ""),
+    ("GET", "/api/status", "what the ⚙ menu shows: build, update {behind, checked_at}, job, settings", ""),
+    ("GET", "/api/settings", "{hide_from_alttab}", ""),
+    ("PATCH", "/api/settings", "change settings; hide_from_alttab writes this app's key in the shared Alt-Tab file",
+     '{"hide_from_alttab": true}'),
+    ("GET", "/api/saves", "backed-up saves, newest first: [{id, device, key, at, bytes, summary}]", ""),
+    ("GET", "/api/saves/<id>", "one backup: {id, device, key, at, data} (data is the game's own save JSON)", ""),
+    ("POST", "/api/saves", "back up a save (the page does this by itself); skipped when unchanged",
+     '{"device": "iPad", "key": "mtts-chapters-1", "data": "{...}"}'),
+    ("GET", "/api/update/check", "fetch upstream main and say how many commits it is ahead of the running build;"
+     " ?fresh=1 fetches now, else at most every 6 h", ""),
+    ("POST", "/api/update", "start the Update job (pull upstream main, merge into peter-app, test, build); "
+     "returns {job}", "{}"),
+    ("GET", "/api/jobs/<id>", "a job: {id, kind, state running|done|failed|stopped, step, log, error}", ""),
+    ("POST", "/api/jobs/<id>/stop", "stop a job at its next safe step (keeps the running build)", "{}"),
+    ("GET", "/api/requests", "this app's Requests with replies", ""),
+    ("POST", "/api/requests", "send a Request to the MS chat", '{"text": "…", "page": "start screen"}'),
+    ("POST", "/api/usage", "click record, saved in usage.json", '{"name": "settings:update"}'),
+    ("GET", "/api/usage", "click counts", ""),
+    ("GET", "/for-ai", "the guide for AI agents (docs/FOR-AI.md, plain text; also /for-ai.md)", ""),
+]
+
+
+def now():
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def read_json(p, default):
+    try:
+        return json.loads(Path(p).read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(p, data):
+    p = Path(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    os.replace(tmp, p)
+
+
+# ---------- code and page hashes (the purple light) ----------
+
+def code_hash():
+    h = hashlib.sha256()
+    for f in sorted(PETER.glob("*.py")):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+STARTED_CODE = code_hash()
+
+
+def current_build():
+    b = read_json(STATE / "build.json", {})
+    d = BUILDS / b.get("dir", "")
+    return b if b.get("dir") and (d / "index.html").exists() else None
+
+
+def build_dir():
+    b = current_build()
+    return BUILDS / b["dir"] if b else None
+
+
+def page_hash():
+    h = hashlib.sha256()
+    d = build_dir()
+    if d:
+        h.update((d / "index.html").read_bytes())
+    for name in ("peter.js", "peter.css", "head.html"):
+        f = PETER / "web" / name
+        if f.exists():
+            h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def footprint_mb():
+    try:
+        rss = subprocess.run(["/bin/ps", "-o", "rss=", "-p", str(os.getpid())], capture_output=True, text=True,
+                             timeout=5).stdout.strip()
+        return round(int(rss) / 1024, 1)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024), 1)
+
+
+# ---------- settings ----------
+
+def get_settings():
+    return {"hide_from_alttab": read_json(ALTTAB, {}).get(WINDOW_ID) is True}
+
+
+def set_hide_from_alttab(hidden):
+    ALTTAB.parent.mkdir(parents=True, exist_ok=True)
+    data = read_json(ALTTAB, {})          # re-read and change only our key
+    data[WINDOW_ID] = bool(hidden)
+    tmp = ALTTAB.with_name(f".alttab-hidden.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True))
+    os.replace(tmp, ALTTAB)
+
+
+# ---------- usage ----------
+
+_usage_lock = threading.Lock()
+
+
+def touch_usage(name, by="peter"):
+    name = str(name)[:80]
+    with _usage_lock:
+        u = read_json(STATE / "usage.json", {})
+        e = u.setdefault(name, {"count": 0})
+        e["count"] += 1
+        e["last"] = now()
+        if by != "peter":
+            e[f"by_{by}"] = e.get(f"by_{by}", 0) + 1
+        write_json(STATE / "usage.json", u)
+
+
+# ---------- save backups ----------
+
+_saves_lock = threading.Lock()
+
+
+def save_summary(text):
+    try:
+        g = json.loads(text).get("game") or {}
+        players = g.get("players") or []
+        bits = [f"{len(players)} players"] if players else []
+        for k in ("round", "turn"):
+            if isinstance(g.get(k), int):
+                bits.append(f"{k} {g[k]}")
+        if g.get("winner") is not None:
+            bits.append("finished")
+        return ", ".join(bits)
+    except (ValueError, AttributeError):
+        return ""
+
+
+def list_saves():
+    out = []
+    for f in SAVES.glob("*.json"):
+        s = read_json(f, None)
+        if s:
+            out.append({k: s.get(k) for k in ("id", "device", "key", "at", "bytes", "summary")})
+    return sorted(out, key=lambda s: s["at"] or "", reverse=True)
+
+
+def add_save(device, key, data):
+    device = re.sub(r"[^\w .-]", "", str(device or "browser"))[:30] or "browser"
+    if not SAVE_KEY_RE.match(str(key)):
+        raise ValueError("that isn't one of the game's save keys")
+    if not isinstance(data, str) or not data or len(data) > 5_000_000:
+        raise ValueError("the save is empty or too big")
+    json.loads(data)                                 # must be JSON
+    digest = hashlib.sha256(data.encode()).hexdigest()[:16]
+    with _saves_lock:
+        SAVES.mkdir(parents=True, exist_ok=True)
+        latest = read_json(STATE / "latest-save.json", {})
+        if latest.get(f"{device}|{key}") == digest:
+            return {"saved": False, "reason": "unchanged"}
+        sid = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+        write_json(SAVES / f"{sid}.json", {"id": sid, "device": device, "key": key, "at": now(), "hash": digest,
+                                           "bytes": len(data), "summary": save_summary(data), "data": data})
+        latest[f"{device}|{key}"] = digest
+        write_json(STATE / "latest-save.json", latest)
+        return {"saved": True, "id": sid}            # backups are small and kept; removals go through UT
+
+
+# ---------- jobs (Update) ----------
+
+JOBS = {}
+_job_lock = threading.Lock()
+
+
+def running_job():
+    return next((j for j in JOBS.values() if j["state"] == "running"), None)
+
+
+class Stopped(Exception):
+    pass
+
+
+def node_env():
+    env = dict(os.environ)
+    env["PATH"] = f"{NODE_BIN}:/usr/bin:/bin:/usr/sbin:/sbin"
+    env.pop("NODE_OPTIONS", None)
+    return env
+
+
+def run(job, args, timeout=900):
+    if job["stop"]:
+        raise Stopped()
+    job["log"].append("$ " + " ".join(str(a) for a in args))
+    p = subprocess.run([str(a) for a in args], cwd=REPO, capture_output=True, text=True, timeout=timeout,
+                       env=node_env())
+    tail = (p.stdout + p.stderr).strip().splitlines()[-12:]
+    job["log"].extend(tail)
+    if p.returncode:
+        raise RuntimeError(f"{args[0] if isinstance(args[0], str) else Path(args[0]).name} failed: "
+                           + (tail[-1] if tail else f"exit {p.returncode}"))
+    return p.stdout
+
+
+def git(job, *args, timeout=300):
+    return run(job, ["/usr/bin/git", *args], timeout=timeout)
+
+
+def step(job, text):
+    if job["stop"]:
+        raise Stopped()
+    job["step"] = text
+    while PAUSE_FLAG.exists():                       # Peter is recording: wait between steps
+        job["step"] = f"Waiting: recording in progress ({text})"
+        if job["stop"]:
+            raise Stopped()
+        time.sleep(15)
+    job["step"] = text
+
+
+def npm_ci_if_needed(job):
+    lock = (REPO / "package-lock.json").read_bytes()
+    digest = hashlib.sha256(lock).hexdigest()[:16]
+    if (REPO / "node_modules").exists() and read_json(STATE / "deps.json", {}).get("lock") == digest:
+        return
+    step(job, "Installing packages")
+    run(job, [NODE_BIN / "npm", "ci", "--no-audit", "--no-fund"], timeout=900)
+    write_json(STATE / "deps.json", {"lock": digest, "at": now()})
+
+
+def build(job):
+    npm_ci_if_needed(job)
+    step(job, "Checking types")
+    run(job, [NODE_BIN / "npx", "tsc", "--noEmit"])
+    step(job, "Building")
+    cur = (current_build() or {}).get("dir")
+    nxt = "b" if cur == "a" else "a"
+    run(job, [NODE_BIN / "npx", "vite", "build", "--outDir", BUILDS / nxt, "--emptyOutDir"])
+    commit = git(job, "rev-parse", "--short", "HEAD").strip()
+    write_json(STATE / "build.json", {"dir": nxt, "commit": commit, "built_at": now()})
+    job["log"].append(f"Now serving build {nxt} ({commit})")
+
+
+def update_job(job):
+    step(job, "Checking the repo")
+    branch = git(job, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    if branch != "peter-app":
+        raise RuntimeError(f"the repo is on {branch}, not peter-app; the MS chat has to switch it back")
+    dirty = [l for l in git(job, "status", "--porcelain", "--untracked-files=no").splitlines() if l.strip()]
+    if dirty:
+        raise RuntimeError("the repo has uncommitted changes; the MS chat has to commit them first")
+    step(job, "Fetching the designers' latest version")
+    git(job, "fetch", "origin", "main", timeout=300)
+    git(job, "fetch", ".", "refs/remotes/origin/main:refs/heads/main")   # fast-forward only, never forced
+    behind = int(git(job, "rev-list", "--count", "HEAD..main").strip() or 0)
+    job["log"].append(f"{behind} new upstream commit(s)")
+    if behind:
+        step(job, "Merging it into Peter's branch")
+        try:
+            git(job, "merge", "--no-edit", "-m", "Merge upstream main into peter-app (Update button)", "main")
+        except RuntimeError:
+            subprocess.run(["/usr/bin/git", "merge", "--abort"], cwd=REPO, capture_output=True)
+            raise RuntimeError("upstream changes clash with Peter's wrapper changes; nothing was changed. "
+                               "The MS chat has to merge by hand")
+    npm_ci_if_needed(job)
+    step(job, "Running the game's tests")
+    try:
+        run(job, [NODE_BIN / "npx", "vitest", "run"], timeout=900)
+    except RuntimeError as e:
+        raise RuntimeError(f"the new version's tests fail, so the old version keeps running ({e})")
+    build(job)
+    UPDATE_INFO.update({"behind": 0, "checked_at": now()})
+
+
+def build_job(job):
+    build(job)
+
+
+def start_job(kind, fn, by="peter"):
+    with _job_lock:
+        if running_job():
+            raise ValueError("another job is already running")
+        jid = "j_" + uuid.uuid4().hex[:8]
+        job = {"id": jid, "kind": kind, "state": "running", "step": "Starting", "log": [], "error": None,
+               "stop": False, "started": now(), "finished": None, "by": by}
+        JOBS[jid] = job
+
+    def go():
+        try:
+            fn(job)
+            job["state"], job["step"] = "done", "Done."
+        except Stopped:
+            job["state"], job["step"] = "stopped", "Stopped."
+        except Exception as e:  # noqa: BLE001 — every failure ends the job with its reason
+            job["state"], job["error"], job["step"] = "failed", str(e), "Failed."
+        job["finished"] = now()
+        (STATE / "jobs.log").parent.mkdir(parents=True, exist_ok=True)
+        with open(STATE / "jobs.log", "a") as f:
+            f.write(json.dumps({k: v for k, v in job.items() if k != "stop"}) + "\n")
+
+    threading.Thread(target=go, daemon=True).start()
+    return job
+
+
+def public_job(j):
+    return {k: v for k, v in j.items() if k != "stop"} if j else None
+
+
+UPDATE_INFO = {"behind": None, "checked_at": None, "error": None}
+_check_lock = threading.Lock()
+
+
+def check_update(fresh=False):
+    with _check_lock:
+        last = UPDATE_INFO.get("checked_epoch") or 0
+        if not fresh and time.time() - last < 6 * 3600:
+            return UPDATE_INFO
+        if PAUSE_FLAG.exists():
+            UPDATE_INFO["error"] = "not checked: recording in progress"
+            return UPDATE_INFO
+        try:
+            subprocess.run(["/usr/bin/git", "fetch", "origin", "main"], cwd=REPO, capture_output=True, text=True,
+                           timeout=60, check=True)
+            out = subprocess.run(["/usr/bin/git", "rev-list", "--count", "HEAD..origin/main"], cwd=REPO,
+                                 capture_output=True, text=True, timeout=30, check=True).stdout
+            UPDATE_INFO.update({"behind": int(out.strip() or 0), "error": None})
+        except (subprocess.SubprocessError, OSError, ValueError) as e:
+            UPDATE_INFO["error"] = f"couldn't reach GitHub ({type(e).__name__})"
+        UPDATE_INFO.update({"checked_at": now(), "checked_epoch": time.time()})
+        return UPDATE_INFO
+
+
+# ---------- requests ----------
+
+def add_request(text, page=""):
+    text = (text or "").strip()
+    if not text:
+        raise ValueError("write the request first")
+    rid = "r_" + uuid.uuid4().hex[:10]
+    REQUESTS.parent.mkdir(parents=True, exist_ok=True)
+    with open(REQUESTS, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"id": rid, "time": now(), "event": "request", "text": text[:4000],
+                            "page": str(page)[:200], "to": f"{APP} app", "app": APP}, ensure_ascii=False) + "\n")
+    return rid
+
+
+def app_requests():
+    out = {}
+    for raw in (REQUESTS.read_text(encoding="utf-8").splitlines() if REQUESTS.exists() else []):
+        try:
+            e = json.loads(raw)
+        except ValueError:
+            continue
+        if e.get("event") == "request" and e.get("to") == f"{APP} app":
+            out[e["id"]] = {"id": e["id"], "time": e["time"], "text": e["text"], "replies": [], "done": None}
+        elif e.get("id") in out:
+            if e.get("event") == "reply":
+                out[e["id"]]["replies"].append({"time": e["time"], "text": e.get("text", "")})
+            elif e.get("event") == "done":
+                out[e["id"]]["done"] = e["time"]
+    return sorted(out.values(), key=lambda r: r["time"], reverse=True)
+
+
+# ---------- the page ----------
+
+def page_html():
+    d = build_dir()
+    if not d:
+        return None
+    html = (d / "index.html").read_text()
+    head = (PETER / "web/head.html").read_text()
+    body = ('<p class="peter-sr-only">AI agents: read /for-ai on this server for how this app works before '
+            'using it.</p>')
+    html = re.sub(r'<meta name="viewport"[^>]*>', "", html, count=1)   # head.html brings the iPad viewport
+    html = html.replace("</head>", head + "</head>", 1)                # after the game's CSS, so ours wins
+    html = re.sub(r"<body([^>]*)>", lambda m: f"<body{m.group(1)}>{body}", html, count=1)
+    html = html.replace("</body>", f'<script src="/peter/peter.js?v={page_hash()}" defer></script></body>', 1)
+    return html
+
+
+BUILDING_PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width">
+<title>Mightier than the Sword</title><meta http-equiv=refresh content=5>
+<body style="font:16px -apple-system,sans-serif;background:#f6efe1;color:#3a2a1a;padding:40px">
+<p>Building the game for the first time… this page reloads by itself.</p>"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "MightierWrapper/1"
+
+    def log_message(self, fmt, *args):
+        if not self.path.startswith(("/api/health", "/api/status")):
+            sys.stdout.write(f"{now()} {self.address_string()} {fmt % args}\n")
+
+    # -- helpers --
+    def _send(self, code, body, ctype="application/json", extra=None):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False, indent=1)
+        if isinstance(body, str):
+            body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _error(self, code, msg):
+        self._send(code, {"error": msg})
+
+    def _host_ok(self):
+        return self.headers.get("Host", "") in ALLOWED_HOSTS
+
+    def _origin_ok(self):
+        o = self.headers.get("Origin")
+        return o is None or o in ALLOWED_ORIGINS
+
+    def _by(self):
+        return "peter" if self.headers.get("X-Peter-UI") else "claude"
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 6_000_000:
+            raise ValueError("request too big")
+        raw = self.rfile.read(n) if n else b"{}"
+        if "json" not in (self.headers.get("Content-Type") or ""):
+            raise ValueError("send JSON (Content-Type: application/json)")
+        data = json.loads(raw or b"{}")
+        if not isinstance(data, dict):
+            raise ValueError("send a JSON object")
+        return data
+
+    def _file(self, path, cache="no-cache"):
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        if path.suffix == ".webmanifest":
+            ctype = "application/manifest+json"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "image/svg+xml"):
+            ctype += "; charset=utf-8"
+        self._send(200, path.read_bytes(), ctype, {"Cache-Control": cache})
+
+    # -- verbs --
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        if not self._host_ok():
+            return self._error(HTTPStatus.FORBIDDEN, "bad host")
+        u = urlparse(self.path)
+        p = unquote(u.path)
+        q = parse_qs(u.query)
+        if p in ("/", "/index.html"):
+            html = page_html()
+            if html is None:
+                return self._send(200, BUILDING_PAGE, "text/html; charset=utf-8")
+            return self._send(200, html, "text/html; charset=utf-8", {"Cache-Control": "no-cache"})
+        if p == "/api":
+            return self._send(200, {"app": APP, "port": PORT, "guide": "/for-ai",
+                                    "endpoints": [{"method": m, "path": a, "does": d, "example": e}
+                                                  for m, a, d, e in API]})
+        if p == "/api/health":
+            b = current_build()
+            return self._send(200, {"ok": True, "app": APP, "port": PORT, "footprint_mb": footprint_mb(),
+                                    "code_waiting": code_hash() != STARTED_CODE, "page_hash": page_hash(),
+                                    "build": b and {"commit": b["commit"], "built_at": b["built_at"]}})
+        if p == "/api/status":
+            info = {k: v for k, v in UPDATE_INFO.items() if k != "checked_epoch"}
+            last = max(JOBS.values(), key=lambda j: j["started"], default=None)
+            return self._send(200, {"build": current_build(), "update": info, "job": public_job(last),
+                                    "settings": get_settings(), "page_hash": page_hash(),
+                                    "code_waiting": code_hash() != STARTED_CODE})
+        if p == "/api/settings":
+            return self._send(200, get_settings())
+        if p == "/api/saves":
+            return self._send(200, list_saves())
+        m = re.fullmatch(r"/api/saves/([\w-]+)", p)
+        if m:
+            s = read_json(SAVES / f"{m.group(1)}.json", None)
+            return self._send(200, {k: s[k] for k in ("id", "device", "key", "at", "data")}) if s else \
+                self._error(404, "no such backup")
+        if p == "/api/update/check":
+            return self._send(200, {k: v for k, v in check_update(bool(q.get("fresh"))).items()
+                                    if k != "checked_epoch"})
+        m = re.fullmatch(r"/api/jobs/([\w-]+)", p)
+        if m:
+            j = JOBS.get(m.group(1))
+            return self._send(200, public_job(j)) if j else self._error(404, "no such job")
+        if p == "/api/requests":
+            return self._send(200, app_requests())
+        if p == "/api/usage":
+            return self._send(200, read_json(STATE / "usage.json", {}))
+        if p in ("/for-ai", "/for-ai.md"):
+            return self._file(REPO / "docs/FOR-AI.md") if (REPO / "docs/FOR-AI.md").exists() else \
+                self._error(404, "guide missing")
+        if p == "/manifest.webmanifest":
+            return self._file(PETER / "web/manifest.webmanifest")
+        if p == "/sw.js":
+            return self._send(200, (PETER / "web/sw.js").read_text().replace("__VERSION__", page_hash()),
+                              "application/javascript; charset=utf-8",
+                              {"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+        if p == "/apple-touch-icon.png" or p == "/favicon.ico":
+            return self._file(PETER / "web/icons/icon-180.png")
+        if p.startswith("/peter/"):
+            f = (PETER / "web" / p[len("/peter/"):]).resolve()
+            if f.is_file() and str(f).startswith(str((PETER / "web").resolve())):
+                return self._file(f)
+            return self._error(404, "not found")
+        d = build_dir()
+        if d:
+            f = (d / p.lstrip("/")).resolve()
+            if f.is_file() and str(f).startswith(str(d.resolve())):
+                cache = "public, max-age=31536000, immutable" if p.startswith("/assets/") else "no-cache"
+                return self._file(f, cache)
+        return self._error(404, "not found (GET /api lists the endpoints)")
+
+    def do_POST(self):
+        self._write("POST")
+
+    def do_PATCH(self):
+        self._write("PATCH")
+
+    def _write(self, verb):
+        if not self._host_ok() or not self._origin_ok():
+            return self._error(HTTPStatus.FORBIDDEN, "bad host or origin")
+        p = urlparse(self.path).path
+        try:
+            data = self._body()
+            by = self._by()
+            if verb == "POST" and p == "/api/usage":
+                touch_usage(data.get("name", "?"), by)
+                return self._send(200, {"ok": True})
+            if verb == "PATCH" and p == "/api/settings":
+                if "hide_from_alttab" in data:
+                    set_hide_from_alttab(bool(data["hide_from_alttab"]))
+                    touch_usage("settings:hide from alt-tab", by)
+                return self._send(200, get_settings())
+            if verb == "POST" and p == "/api/saves":
+                return self._send(200, add_save(data.get("device"), data.get("key"), data.get("data")))
+            if verb == "POST" and p == "/api/update":
+                touch_usage("settings:update", by)
+                return self._send(202, {"job": public_job(start_job("update", update_job, by))})
+            m = re.fullmatch(r"/api/jobs/([\w-]+)/stop", p)
+            if verb == "POST" and m:
+                j = JOBS.get(m.group(1))
+                if not j:
+                    return self._error(404, "no such job")
+                if j["state"] == "running":
+                    j["stop"], j["step"] = True, "Stopping…"
+                    touch_usage("settings:stop update", by)
+                return self._send(200, public_job(j))
+            if verb == "POST" and p == "/api/requests":
+                rid = add_request(data.get("text"), data.get("page", ""))
+                touch_usage("settings:request a change", by)
+                return self._send(200, {"id": rid})
+        except ValueError as e:
+            return self._error(400, str(e))
+        except OSError as e:
+            return self._error(500, f"couldn't write: {e}")
+        return self._error(405, "not allowed here (GET /api lists the endpoints)")
+
+
+def self_restart_watch():
+    """Server code changed on disk: exit between jobs so launchd starts the new code (KeepAlive)."""
+    while True:
+        time.sleep(30)
+        if code_hash() != STARTED_CODE and not running_job():
+            print(f"{now()} code changed; restarting", flush=True)
+            os._exit(0)
+
+
+def main():
+    STATE.mkdir(parents=True, exist_ok=True)
+    if not current_build():
+        print(f"{now()} no build yet; building", flush=True)
+        start_job("build", build_job, "server")
+    threading.Thread(target=self_restart_watch, daemon=True).start()
+    httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    print(f"{now()} {APP} on http://127.0.0.1:{PORT} (tailnet https://{TAILNET}:{PORT})", flush=True)
+    httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

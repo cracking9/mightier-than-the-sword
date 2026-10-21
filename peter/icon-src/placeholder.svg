@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf3df"/><stop offset="1" stop-color="#e9d6ae"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="url(#g)"/>
+<circle cx="512" cy="512" r="330" fill="#8c2b2b" opacity=".92"/>
+<svg x="262" y="250" width="500" height="534" viewBox="1.375 1.375 20.8333 22.25">	<g id="group" transform="scale(1,-1) translate(0,-24)">
+		<g transform="">
+			<g transform=" matrix(0.69,0,0,0.69,6.9,6.9)">
+				<g transform="">
+					<path d="M 3 3 C 6 9 5 19 21 22 C 23 14 17 8 9 8 Z " style="stroke: rgb(14%,23%,28%); stroke-linecap: round; stroke-width: 1.5; fill: rgb(72%,50%,12%); fill-rule: evenodd;" />
+					<path d="M 3,3 L 18,19 Z" style="stroke: rgb(14%,23%,28%); stroke-linecap: round; stroke-width: 1.6;" />
+					<path d="M 12,13 L 17,13 Z" style="stroke: rgb(96%,95%,91%); stroke-linecap: round; stroke-width: 1.4;" />
+				</g>
+			</g>
+			<rect x="2" y="1" width="13" height="10" rx="2" ry="2" style="stroke: rgb(14%,23%,28%); stroke-linecap: butt; stroke-width: 1.2; fill: rgb(12%,49%,44%); fill-rule: evenodd;" />
+			<rect x="4" y="11" width="9" height="3" rx="0.6" ry="0.6" style="stroke: rgb(14%,23%,28%); stroke-linecap: butt; stroke-width: 1.2; fill: rgb(96%,95%,91%); fill-rule: evenodd;" />
+			<circle cx="8.5" cy="6" r="2.2" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(72%,50%,12%); fill-rule: evenodd;" />
+		</g>
+	</g></svg>
+</svg>

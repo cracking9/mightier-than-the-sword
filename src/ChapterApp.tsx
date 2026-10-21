@@ -74,6 +74,14 @@ export default function ChapterApp() {
   const save = () => {
     if (game) localStorage.setItem('mtts-chapters-1', JSON.stringify({ game, history }));
   };
+  // peter-app: autosave every move, so an iPad that drops the tab can carry on via "Load local story".
+  useEffect(() => {
+    try {
+      save();
+    } catch {
+      /* storage full: the manual buttons still work */
+    }
+  }, [game, history]);
   const load = (text: string) => {
     try {
       const data = JSON.parse(text);

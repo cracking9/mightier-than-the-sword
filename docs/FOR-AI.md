@@ -1,0 +1,38 @@
+# Mightier than the Sword: guide for AI agents
+
+Peter's local copy of the hotseat board game "Mightier than the Sword" (Chapters edition), designed by the repo
+owner (github.com/mbancha). Peter plays it on his iPad over Tailscale. Owner: the "Mightier than the Sword (MS)" chat.
+
+- Address: http://127.0.0.1:42200 on the Mac; https://jaunt.tailc02ac4.ts.net:42200 on the tailnet (never public).
+- Every endpoint: `GET /api` (method, path, what it does, example body).
+- Writes need `Content-Type: application/json`; a browser must send an allowed Origin. Add `X-Peter-UI: 1` only
+  when acting for Peter's own click, so usage records stay honest.
+
+## What the game is
+
+A React page that runs entirely in the browser: the rules, the bot players and the game state live in the page,
+and the game saves itself to the browser's localStorage under `mtts-chapters-1` after every move. There is no
+server-side game, so an agent cannot play a move through the API. What the API can do:
+
+- **Saves:** the page copies every changed save to the Mac about every 20 s (`GET /api/saves`, newest first;
+  `GET /api/saves/<id>` returns the game's own save JSON in `data`). Files live in
+  `~/Library/Application Support/Mightier than the Sword/saves/`. To give Peter a save, `POST /api/saves` with
+  `{"device": "...", "key": "mtts-chapters-1", "data": "<save JSON as a string>"}`; it then shows under
+  ⚙ → Saved games → Restore.
+- **Update:** `POST /api/update` pulls the designer's latest `main`, merges it into Peter's branch `peter-app`
+  (never forced; a clash stops with nothing changed), runs the game's tests and builds. The old build keeps
+  running until the new one passes. Watch it with `GET /api/jobs/<id>`; stop with `POST /api/jobs/<id>/stop`.
+  `GET /api/update/check?fresh=1` says how many upstream commits are waiting.
+- **Health:** `GET /api/health` → `footprint_mb`, `code_waiting` (server code changed; it restarts itself between
+  jobs), `page_hash` (when it changes, open pages show a purple dot on ⚙ that reloads them).
+- **Requests:** `GET/POST /api/requests` (Peter's change requests to the MS chat; Inbox queue
+  `~/Second Brain/.inbox/requests.jsonl`).
+- **Settings:** `GET/PATCH /api/settings` → `hide_from_alttab` (the Mac window app in Alt-Tab).
+
+## Code
+
+- Upstream game: `src/` (owner's code; `AGENTS.md` and `docs/` are the owner's notes). Peter's only change in
+  `src/` is the autosave effect in `src/ChapterApp.tsx`, marked `peter-app`.
+- Wrapper: `peter/server.py` (stdlib Python 3.13), `peter/web/` (⚙ menu, PWA manifest, offline service worker,
+  icons), `peter/macos/` (launch agent `blue.beard.mightier-than-the-sword`, window app). Notes: `peter/README.md`.
+- Never push to the owner's GitHub repo unless Peter asks. `main` tracks upstream; work goes on `peter-app`.
