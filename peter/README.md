@@ -1,8 +1,10 @@
 # Peter's wrapper (branch `peter-app`)
 
 Serves the game on port 42200 for Peter's iPad over Tailscale (tailnet only, never Funnel), as a home-screen app.
-Upstream code stays as it is apart from one autosave effect in `src/ChapterApp.tsx`; everything else lives here,
-so Update can merge the designer's `main` cleanly.
+Upstream code is changed only where the 21 Oct 2026 code review asked: `src/ChapterApp.tsx` (autosave, Undo,
+save check, random seed), `src/game/chapterSave.ts` (new), `playerView` in `src/game/chapters.ts`, the dev port
+in `vite.config.ts`, and the old tests moved to `tests/legacy/`. Everything else lives here, so Update can merge
+the designers' `main` cleanly.
 
 | Piece | Where |
 |---|---|
@@ -24,3 +26,14 @@ so Update can merge the designer's `main` cleanly.
   restores any copy or opens a save file. The game's own "Download/Load private save" buttons still work too.
 - **Offline:** the service worker keeps the last version, so the iPad plays on while the Mac sleeps; backups
   catch up when the Mac is back.
+- **Who may call:** over the tailnet only Peter's login (`Tailscale-User-Login`, set by `tailscale serve`) may
+  read `/api*` or write; `GET /api/whoami` says who the server sees. Calls from the Mac itself are always allowed.
+- **Backups:** a ring of 30 slots per device and save key; a change within 2 minutes overwrites the newest slot.
+  Nothing is ever deleted (old files stay; removals go through UT).
+- **Saves and Undo:** a save carries a hash of the card list. A save whose hash differs ("the designers changed
+  the cards") or that fails the shape/card/rules check is refused with a message instead of crashing the game.
+  Undo goes back up to 10 steps, only within the current human player's turn, and never past a move that drew a
+  card, rolled, or revealed anything (a bot move clears it). A failed browser save shows an error.
+- **New story:** the seed starts random; Begin story asks before replacing a saved game.
+- **Dev and smoke tests:** port 42201 (`npm run dev`, `preview`, the smoke scripts). Server tests:
+  `python3.13 -I -m unittest discover -s peter/tests`. The pre-chapters tests live in `tests/legacy/`.
