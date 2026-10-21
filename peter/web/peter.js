@@ -34,13 +34,18 @@
 
   // ---------- automatic backups to the Mac ----------
   const sent = {};
+  let backupError = '';
   const backup = () => {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!SAVE_RE.test(key)) continue;
       const data = localStorage.getItem(key);
       if (!data || sent[key] === data) continue;
-      api('/api/saves', { device: DEVICE, key, data }).then(() => { sent[key] = data; }).catch(() => {});
+      api('/api/saves', { device: DEVICE, key, data }).then(() => { sent[key] = data; backupError = ''; }).catch((e) => {
+        // The Mac asleep or out of reach (TypeError) is normal; a refusal is said once, not every 20 s.
+        if (e instanceof TypeError || e.message === backupError) return;
+        backupError = e.message; say(`The save couldn't be copied to the Mac: ${e.message}`, 7000);
+      });
     }
   };
   setInterval(backup, 20000);
@@ -49,8 +54,8 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) backup(); });
 
   const putSave = (data, how) => {
-    const parsed = JSON.parse(data);
-    if (parsed?.game?.edition !== 'chapters-1') throw new Error('This is not a save from this edition of the game.');
+    if (window.mttsCheckSave) window.mttsCheckSave(data);     // the game's own check: shape, cards, rules
+    else if (JSON.parse(data)?.game?.edition !== 'chapters-1') throw new Error('This is not a save from this edition of the game.');
     localStorage.setItem('mtts-chapters-1', data);
     sessionStorage.setItem('peter-after-reload', `${how}. Tap “Load local story” to carry on.`);
     location.reload();

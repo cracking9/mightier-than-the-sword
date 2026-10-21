@@ -19,11 +19,16 @@ import TabletopBook, { Meeple, Glyph } from './TabletopBook';
 import './tabletop.css';
 import GameCard, { RulesText } from './GameCard';
 import './cards.css';
+import { nextHistory, parseSave, serializeSave } from './game/chapterSave';
+// peter-app: the wrapper's ⚙ menu checks a save with the game's own rules before it replaces the autosave.
+(window as any).mttsCheckSave = (text: string) => void parseSave(text);
+const SAVE_KEY = 'mtts-chapters-1';
+const randomSeed = () => String(1 + Math.floor(Math.random() * 999_999_999));
 export default function ChapterApp() {
   const [game, setGame] = useState<State | null>(null),
     [history, setHistory] = useState<State[]>([]),
     [seats, setSeats] = useState(2),
-    [seed, setSeed] = useState('42'),
+    [seed, setSeed] = useState(randomSeed),
     [bots, setBots] = useState<boolean[]>([false, true, false, false]),
     [revealed, setRevealed] = useState<number | null>(null),
     [error, setError] = useState(''),
@@ -53,7 +58,7 @@ export default function ChapterApp() {
       const next = game.players[actor].bot
         ? settleFlow(applyAction(game, key))
         : applyFlow(game, key);
-      if (!game.players[actor].bot) setHistory((h) => [...h, game]);
+      setHistory((h) => nextHistory(h, game, next, actor));
       setGame(next);
       setSelected(null);
       setError('');
@@ -72,24 +77,23 @@ export default function ChapterApp() {
     return () => clearTimeout(t);
   }, [game, auto, actor]);
   const save = () => {
-    if (game) localStorage.setItem('mtts-chapters-1', JSON.stringify({ game, history }));
+    if (!game) return;
+    try {
+      localStorage.setItem(SAVE_KEY, serializeSave(game, history));
+    } catch (e) {
+      setError(
+        `This move could not be saved on this device (${e}). Use “Download private save” to keep the story.`,
+      );
+    }
   };
   // peter-app: autosave every move, so an iPad that drops the tab can carry on via "Load local story".
-  useEffect(() => {
-    try {
-      save();
-    } catch {
-      /* storage full: the manual buttons still work */
-    }
-  }, [game, history]);
+  useEffect(save, [game, history]);
   const load = (text: string) => {
     try {
-      const data = JSON.parse(text);
-      if (data.game?.edition !== 'chapters-1')
-        throw Error('This save belongs to another rules edition.');
+      const data = parseSave(text);
       playerView(data.game, actingPlayer(data.game));
       setGame(settleFlow(data.game));
-      setHistory(data.history ?? []);
+      setHistory(data.history);
       setRevealed(null);
       setAuto(true);
     } catch (e) {
@@ -99,7 +103,7 @@ export default function ChapterApp() {
   const download = () => {
     if (!game) return;
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify({ game, history })], { type: 'application/json' }),
+      new Blob([serializeSave(game, history)], { type: 'application/json' }),
     );
     const a = document.createElement('a');
     a.href = url;
@@ -146,15 +150,21 @@ export default function ChapterApp() {
           ))}
           <button
             onClick={() => {
+              if (
+                localStorage.getItem(SAVE_KEY) &&
+                !confirm('Begin a new story? It replaces the story saved on this device.')
+              )
+                return;
               setGame(
                 settleFlow(
                   newGame(
                     Array.from({ length: seats }, (_, i) => `Player ${i + 1}`),
-                    Number(seed) || 1,
+                    Number(seed) || Number(randomSeed()),
                     bots,
                   ),
                 ),
               );
+              setSeed(randomSeed()); // the next story shuffles differently unless a seed is typed again
               setHistory([]);
               setAuto(true);
               setRevealed(null);
@@ -162,7 +172,7 @@ export default function ChapterApp() {
           >
             Begin story
           </button>
-          <button onClick={() => load(localStorage.getItem('mtts-chapters-1') ?? '{}')}>
+          <button onClick={() => load(localStorage.getItem(SAVE_KEY) ?? '{}')}>
             Load local story
           </button>
         </section>
