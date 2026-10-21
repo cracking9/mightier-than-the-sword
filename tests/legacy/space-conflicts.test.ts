@@ -5,9 +5,9 @@ import {
   legalActions,
   fullBooks,
   assertInvariants,
-} from '../src/game/engine';
-import { books, characters, twists } from '../src/data/catalog';
-import type { GameState } from '../src/game/types';
+} from '../../src/game/engine';
+import { books, characters, twists } from '../../src/data/catalog';
+import type { GameState } from '../../src/game/types';
 function fresh(id = 2) {
   const s = newGame({ names: ['A', 'B'], seed: 20 });
   const i = s.books.findIndex((b) => b.id === id);

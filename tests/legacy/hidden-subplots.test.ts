@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, newGame, legalActions } from '../src/game/engine';
-import { placementFulfills } from '../src/game/subplots';
-import { playerView, publicView } from '../src/game/views';
-import { subplots } from '../src/data/catalog';
+import { applyAction, newGame, legalActions } from '../../src/game/engine';
+import { placementFulfills } from '../../src/game/subplots';
+import { playerView, publicView } from '../../src/game/views';
+import { subplots } from '../../src/data/catalog';
 const fresh = () => {
   const s = newGame({ names: ['A', 'B', 'C'], seed: 29 });
   s.books.forEach((b) => {

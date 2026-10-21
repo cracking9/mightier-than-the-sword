@@ -6,13 +6,13 @@ import {
   assertInvariants,
   fullBooks,
   power,
-} from '../src/game/engine';
-import { createSession, advance, undo, exportSession, importSession } from '../src/game/session';
-import { publicView, playerView } from '../src/game/views';
-import { content, books, characters, twists, subplots, tokens, ROWS } from '../src/data/catalog';
-import { distance, initialHexes } from '../src/game/topology';
-import { makeRng, nextInt } from '../src/kernel/rng';
-import type { GameState, Job } from '../src/game/types';
+} from '../../src/game/engine';
+import { createSession, advance, undo, exportSession, importSession } from '../../src/game/session';
+import { publicView, playerView } from '../../src/game/views';
+import { content, books, characters, twists, subplots, tokens, ROWS } from '../../src/data/catalog';
+import { distance, initialHexes } from '../../src/game/topology';
+import { makeRng, nextInt } from '../../src/kernel/rng';
+import type { GameState, Job } from '../../src/game/types';
 const fresh = (seed = 17, n = 2) =>
   (() => {
     const s = newGame({ names: ['Teal', 'Amber', 'Rose', 'Violet'].slice(0, n), seed });

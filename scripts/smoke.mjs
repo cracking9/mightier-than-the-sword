@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 await mkdir('artifacts', { recursive: true });
-const server = await preview({ preview: { port: 4178, host: '127.0.0.1', strictPort: true } });
+const server = await preview({ preview: { port: 42201, host: '127.0.0.1', strictPort: true } });
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
@@ -18,7 +18,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  await page.goto('http://127.0.0.1:4178');
+  await page.goto('http://127.0.0.1:42201');
   await page.getByLabel('Shuffle seed').fill('29');
   await page.getByLabel('Player 2 controller').selectOption('human');
   await page.screenshot({ path: 'artifacts/setup-desktop.png', fullPage: true });
@@ -210,7 +210,7 @@ try {
   };
   // Independent real bot game: leave one human; bots proceed with private cards hidden.
   const botPage = await context.newPage();
-  await botPage.goto('http://127.0.0.1:4178');
+  await botPage.goto('http://127.0.0.1:42201');
   await botPage.getByLabel('Shuffle seed').fill('14');
   await botPage.getByRole('button', { name: 'Begin story', exact: true }).click();
   await botPage.getByLabel('Bot speed').selectOption('150');

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, applyAction, legalActions, fullBooks } from '../src/game/engine';
-import { books, subplots, twists } from '../src/data/catalog';
+import { newGame, applyAction, legalActions, fullBooks } from '../../src/game/engine';
+import { books, subplots, twists } from '../../src/data/catalog';
 const act = (s: ReturnType<typeof newGame>, key: string) =>
   expect(applyAction(s, { key }), key).toBeNull();
 function fresh() {

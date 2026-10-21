@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, applyAction, legalActions, currentPlayer } from '../src/game/engine';
-import { chooseBotAction, rankBotActions } from '../src/game/bot';
-import { playerView, publicView } from '../src/game/views';
-import { characters, content } from '../src/data/catalog';
+import { newGame, applyAction, legalActions, currentPlayer } from '../../src/game/engine';
+import { chooseBotAction, rankBotActions } from '../../src/game/bot';
+import { playerView, publicView } from '../../src/game/views';
+import { characters, content } from '../../src/data/catalog';
 import {
   DEFAULT_CONFIG,
   runSimulation,
   simulateGame,
   summarize,
   validateConfig,
-} from '../src/simulation/runner';
-import { playerCSV, renderReport } from '../src/simulation/report';
+} from '../../src/simulation/runner';
+import { playerCSV, renderReport } from '../../src/simulation/report';
 const fresh = () => {
   const s = newGame({ names: ['A', 'B'], seed: 29 });
   s.books.forEach((b) => b.slots.forEach((x) => (x.neutral = false)));

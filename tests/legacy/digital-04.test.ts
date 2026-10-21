@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, applyAction, legalActions, power, assertInvariants } from '../src/game/engine';
-import { books, characters } from '../src/data/catalog';
-import type { GameState, Job } from '../src/game/types';
+import { newGame, applyAction, legalActions, power, assertInvariants } from '../../src/game/engine';
+import { books, characters } from '../../src/data/catalog';
+import type { GameState, Job } from '../../src/game/types';
 function fresh(id: number, seed = 20) {
   const s = newGame({ names: ['A', 'B'], seed });
   const i = s.books.findIndex((b) => b.id === id);

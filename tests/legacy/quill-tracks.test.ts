@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, applyAction, legalActions, power } from '../src/game/engine';
-import { playerView } from '../src/game/views';
-import { pageNeighbors } from '../src/game/topology';
-import type { GameState } from '../src/game/types';
+import { newGame, applyAction, legalActions, power } from '../../src/game/engine';
+import { playerView } from '../../src/game/views';
+import { pageNeighbors } from '../../src/game/topology';
+import type { GameState } from '../../src/game/types';
 function fresh() {
   const s = newGame({ names: ['A', 'B'], seed: 20 });
   s.books.forEach((b) => b.slots.forEach((x) => (x.neutral = false)));

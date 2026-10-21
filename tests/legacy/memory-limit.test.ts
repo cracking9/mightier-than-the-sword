@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { newGame, legalActions, applyAction } from '../src/game/engine';
-import { placementFulfills } from '../src/game/subplots';
+import { newGame, legalActions, applyAction } from '../../src/game/engine';
+import { placementFulfills } from '../../src/game/subplots';
 
 it('blocks a second owned memory across both pages, including bonus upgrades, but permits another player', () => {
   const s = newGame({ names: ['A', 'B', 'C'], seed: 29 });

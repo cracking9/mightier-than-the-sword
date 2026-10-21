@@ -3,7 +3,7 @@ import { preview } from 'vite';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 await mkdir('artifacts', { recursive: true });
-const server = await preview({ preview: { port: 4178, host: '127.0.0.1', strictPort: true } });
+const server = await preview({ preview: { port: 42201, host: '127.0.0.1', strictPort: true } });
 let browser;
 try {
   browser = await chromium.launch({
@@ -13,7 +13,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://127.0.0.1:4178');
+  await page.goto('http://127.0.0.1:42201');
   await page.getByRole('button', { name: 'Begin story', exact: true }).click();
   assert.equal(
     await page.getByRole('button', { name: /Pass to|Reveal my hand|Begin movement/ }).count(),

@@ -5,17 +5,17 @@ import {
   applyAction,
   assertInvariants,
   currentPlayer,
-} from '../src/game/engine';
+} from '../../src/game/engine';
 import {
   publicationSites,
   initialHexes,
   adjacentBooks,
   pageNeighbors,
   distance,
-} from '../src/game/topology';
-import { chooseBotAction } from '../src/game/bot';
-import { playerView, publicView } from '../src/game/views';
-import { createSession, advance, exportSession, importSession } from '../src/game/session';
+} from '../../src/game/topology';
+import { chooseBotAction } from '../../src/game/bot';
+import { playerView, publicView } from '../../src/game/views';
+import { createSession, advance, exportSession, importSession } from '../../src/game/session';
 const make = () => newGame({ names: ['A', 'B'], seed: 29, controllers: ['human', 'bot'] });
 const act = (s: ReturnType<typeof make>, key: string) =>
   expect(applyAction(s, { key }), key).toBeNull();
