@@ -4,7 +4,9 @@ The tailnet name https://jaunt.tailc02ac4.ts.net:42200 reaches it through `tails
 never Funnel). The game itself is untouched upstream code; this server adds, at serve time, the iPad home-screen
 bits (manifest, icons, offline cache), the hidden pointer to /for-ai, and peter.js (⚙ Settings, save backups,
 Update, the purple out-of-date light). Every request must name an allowed Host; writes also need an allowed Origin
-(when sent) and a JSON body. Run by the launch agent blue.beard.mightier-than-the-sword:
+(when sent) and a JSON body. API calls that come through `tailscale serve` must carry Tailscale's own
+Tailscale-User-Login header naming Peter (serve adds it and drops any copy the caller sends), so other tailnet
+devices can't read the saves; calls made on the Mac itself need nothing. Run by the launch agent blue.beard.mightier-than-the-sword:
     python3.13 -I -u peter/server.py
 """
 import hashlib
@@ -41,10 +43,14 @@ SAVE_KEY_RE = re.compile(r"^mtts[\w.-]{0,60}$")
 
 TAILNET = "jaunt.tailc02ac4.ts.net"
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", f"{TAILNET}:{PORT}", TAILNET}
+OWNER_LOGIN = os.environ.get("MTTS_OWNER_LOGIN", "peter@beard.blue")    # the tailnet's owner
+SAVE_SLOTS = 30                                      # backups kept per device and save key (oldest overwritten)
+SAVE_EVERY = 120                                     # seconds; changes sooner than this replace the newest slot
 ALLOWED_ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}", f"https://{TAILNET}:{PORT}"}
 
 API = [
     ("GET", "/api", "this list", ""),
+    ("GET", "/api/whoami", "who the server thinks is calling: {via_tailnet, login, allowed}", ""),
     ("GET", "/api/health", "ok, app, port, footprint_mb, code_waiting, page_hash, build {commit, built_at}", ""),
     ("GET", "/api/status", "what the ⚙ menu shows: build, update {behind, checked_at}, job, settings", ""),
     ("GET", "/api/settings", "{hide_from_alttab}", ""),
@@ -52,7 +58,8 @@ API = [
      '{"hide_from_alttab": true}'),
     ("GET", "/api/saves", "backed-up saves, newest first: [{id, device, key, at, bytes, summary}]", ""),
     ("GET", "/api/saves/<id>", "one backup: {id, device, key, at, data} (data is the game's own save JSON)", ""),
-    ("POST", "/api/saves", "back up a save (the page does this by itself); skipped when unchanged",
+    ("POST", "/api/saves", "back up a save (the page does this by itself); skipped when unchanged. "
+     f"Keeps {SAVE_SLOTS} per device and key; changes within {SAVE_EVERY} s replace the newest",
      '{"device": "iPad", "key": "mtts-chapters-1", "data": "{...}"}'),
     ("GET", "/api/update/check", "fetch upstream main and say how many commits it is ahead of the running build;"
      " ?fresh=1 fetches now, else at most every 6 h", ""),
@@ -82,9 +89,17 @@ def read_json(p, default):
 def write_json(p, data):
     p = Path(p)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    tmp = p.with_name(f".{p.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    with open(tmp, "w") as f:
+        f.write(json.dumps(data, indent=1, ensure_ascii=False))
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, p)
+    fd = os.open(p.parent, os.O_RDONLY)              # make the rename itself survive a power cut
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 # ---------- code and page hashes (the purple light) ----------
@@ -205,12 +220,21 @@ def add_save(device, key, data):
         latest = read_json(STATE / "latest-save.json", {})
         if latest.get(f"{device}|{key}") == digest:
             return {"saved": False, "reason": "unchanged"}
-        sid = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+        # A ring of SAVE_SLOTS files per device and key: a quick run of changes keeps replacing the newest slot,
+        # a later change moves on to the next one, overwriting the oldest. Nothing is ever deleted.
+        ring = read_json(STATE / "save-slots.json", {})
+        r = ring.get(f"{device}|{key}") or {"slot": -1, "epoch": 0}
+        slot = r["slot"] if r["slot"] >= 0 and time.time() - r["epoch"] < SAVE_EVERY else (r["slot"] + 1) % SAVE_SLOTS
+        sid = f"{re.sub(r'[^A-Za-z0-9-]', '-', f'{device}-{key}')}-{slot:02d}"
         write_json(SAVES / f"{sid}.json", {"id": sid, "device": device, "key": key, "at": now(), "hash": digest,
                                            "bytes": len(data), "summary": save_summary(data), "data": data})
+        if r["slot"] != slot:
+            r = {"slot": slot, "epoch": time.time()}
+        ring[f"{device}|{key}"] = r
+        write_json(STATE / "save-slots.json", ring)
         latest[f"{device}|{key}"] = digest
         write_json(STATE / "latest-save.json", latest)
-        return {"saved": True, "id": sid}            # backups are small and kept; removals go through UT
+        return {"saved": True, "id": sid}
 
 
 # ---------- jobs (Update) ----------
@@ -270,7 +294,7 @@ def npm_ci_if_needed(job):
     if (REPO / "node_modules").exists() and read_json(STATE / "deps.json", {}).get("lock") == digest:
         return
     step(job, "Installing packages")
-    run(job, [NODE_BIN / "npm", "ci", "--no-audit", "--no-fund"], timeout=900)
+    run(job, [NODE_BIN / "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], timeout=900)
     write_json(STATE / "deps.json", {"lock": digest, "at": now()})
 
 
@@ -463,6 +487,13 @@ class Handler(BaseHTTPRequestHandler):
         o = self.headers.get("Origin")
         return o is None or o in ALLOWED_ORIGINS
 
+    def _via_tailnet(self):
+        # tailscale serve always adds X-Forwarded-For and keeps the tailnet Host; a call made on the Mac has neither.
+        return bool(self.headers.get("X-Forwarded-For")) or self.headers.get("Host", "").startswith(TAILNET)
+
+    def _caller_ok(self):
+        return not self._via_tailnet() or self.headers.get("Tailscale-User-Login", "").lower() == OWNER_LOGIN
+
     def _by(self):
         return "peter" if self.headers.get("X-Peter-UI") else "claude"
 
@@ -496,6 +527,11 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         p = unquote(u.path)
         q = parse_qs(u.query)
+        if p == "/api/whoami":
+            return self._send(200, {"via_tailnet": self._via_tailnet(),
+                                    "login": self.headers.get("Tailscale-User-Login"), "allowed": self._caller_ok()})
+        if p.startswith("/api") and not self._caller_ok():
+            return self._error(HTTPStatus.FORBIDDEN, "only Peter's own devices may use the API over the tailnet")
         if p in ("/", "/index.html"):
             html = page_html()
             if html is None:
@@ -549,13 +585,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(PETER / "web/icons/icon-180.png")
         if p.startswith("/peter/"):
             f = (PETER / "web" / p[len("/peter/"):]).resolve()
-            if f.is_file() and str(f).startswith(str((PETER / "web").resolve())):
+            if f.is_file() and f.is_relative_to((PETER / "web").resolve()):
                 return self._file(f)
             return self._error(404, "not found")
         d = build_dir()
         if d:
             f = (d / p.lstrip("/")).resolve()
-            if f.is_file() and str(f).startswith(str(d.resolve())):
+            if f.is_file() and f.is_relative_to(d.resolve()):
                 cache = "public, max-age=31536000, immutable" if p.startswith("/assets/") else "no-cache"
                 return self._file(f, cache)
         return self._error(404, "not found (GET /api lists the endpoints)")
@@ -569,6 +605,8 @@ class Handler(BaseHTTPRequestHandler):
     def _write(self, verb):
         if not self._host_ok() or not self._origin_ok():
             return self._error(HTTPStatus.FORBIDDEN, "bad host or origin")
+        if not self._caller_ok():
+            return self._error(HTTPStatus.FORBIDDEN, "only Peter's own devices may use the API over the tailnet")
         p = urlparse(self.path).path
         try:
             data = self._body()

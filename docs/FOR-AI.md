@@ -16,13 +16,17 @@ server-side game, so an agent cannot play a move through the API. What the API c
 
 - **Saves:** the page copies every changed save to the Mac about every 20 s (`GET /api/saves`, newest first;
   `GET /api/saves/<id>` returns the game's own save JSON in `data`). Files live in
-  `~/Library/Application Support/Mightier than the Sword/saves/`. To give Peter a save, `POST /api/saves` with
+  `~/Library/Application Support/Mightier than the Sword/saves/`, a ring of 30 per device and save key (changes
+  within 2 minutes replace the newest; after 30 the oldest is overwritten, nothing is deleted). To give Peter a save, `POST /api/saves` with
   `{"device": "...", "key": "mtts-chapters-1", "data": "<save JSON as a string>"}`; it then shows under
   ⚙ → Saved games → Restore.
 - **Update:** `POST /api/update` pulls the designer's latest `main`, merges it into Peter's branch `peter-app`
   (never forced; a clash stops with nothing changed), runs the game's tests and builds. The old build keeps
   running until the new one passes. Watch it with `GET /api/jobs/<id>`; stop with `POST /api/jobs/<id>/stop`.
   `GET /api/update/check?fresh=1` says how many upstream commits are waiting.
+- **Who may call:** anything on the Mac itself. Over the tailnet the API answers only Peter's own devices:
+  `tailscale serve` adds `Tailscale-User-Login` and it must be `peter@beard.blue` (tagged devices and other users
+  get 403). `GET /api/whoami` shows what the server sees.
 - **Health:** `GET /api/health` → `footprint_mb`, `code_waiting` (server code changed; it restarts itself between
   jobs), `page_hash` (when it changes, open pages show a purple dot on ⚙ that reloads them).
 - **Requests:** `GET/POST /api/requests` (Peter's change requests to the MS chat; Inbox queue
