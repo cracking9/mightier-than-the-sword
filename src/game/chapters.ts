@@ -994,6 +994,8 @@ function compact(s: State) {
       }
     }
   }
+  if (best === Infinity)
+    console.warn('compact: no layout keeps every book touching two others; the books stay where they are');
   s.books.forEach((b, i) => Object.assign(b, layout[i]));
   note(s, 'The conflict winner closes the gap; every book touches at least two others.');
 }
@@ -1009,22 +1011,32 @@ export function applyAction(s: State, key: string): State {
 export function actingPlayer(s: State) {
   return s.jobs[0]?.p ?? s.active;
 }
+// What player p may see: an explicit allowlist, cloned, so a new private field never leaks to a bot or the
+// screen by accident and nothing in the view is a live reference into the game state.
 export function playerView(s: State, p: number) {
   return {
     players: s.players.map((x, i) => ({
-      ...x,
-      hand: i === p ? x.hand : [],
+      name: x.name,
+      bot: x.bot,
+      ink: x.ink,
+      supply: x.supply,
+      figures: structuredClone(x.figures),
+      hand: i === p ? structuredClone(x.hand) : [],
       handCount: x.hand.length,
+      marks: [...x.marks],
+      ongoing: [...x.ongoing],
+      books: [...x.books],
+      chapter: x.chapter,
     })),
-    books: s.books,
+    books: structuredClone(s.books),
     active: s.active,
     turn: s.turn,
     winner: s.winner,
-    log: s.log,
+    log: [...s.log],
     battle: s.battle
       ? {
           book: s.battle.book,
-          participants: s.battle.participants,
+          participants: [...s.battle.participants],
           power: s.players.map((_, i) => power(s, i, s.battle!.book)),
         }
       : null,
@@ -1041,6 +1053,7 @@ export function playerView(s: State, p: number) {
 function chapterSites(s: State) {
   const sites = publicationSites(s.books);
   if (sites.length) return sites;
+  console.warn('chapterSites: no publication site follows the rules; offering every free hex next to a book');
   const out = new Map<string, { q: number; r: number }>();
   for (const b of s.books)
     for (const [dq, dr] of [
