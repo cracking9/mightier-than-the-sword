@@ -3,7 +3,7 @@
 Peter's local copy of the hotseat board game "Mightier than the Sword" (Chapters edition), designed by the repo
 owner (github.com/mbancha). Peter plays it on his iPad over Tailscale. Owner: the "Mightier than the Sword (MS)" chat.
 
-- Address: http://127.0.0.1:42200 on the Mac; https://jaunt.tailc02ac4.ts.net:42200 on the tailnet (never public).
+- Address: http://127.0.0.1:42200 on the Mac; https://mightier.tailc02ac4.ts.net (or https://jaunt.tailc02ac4.ts.net:42200) on the tailnet (never public).
 - Every endpoint: `GET /api` (method, path, what it does, example body).
 - Writes need `Content-Type: application/json`; a browser must send an allowed Origin. Add `X-Peter-UI: 1` only
   when acting for Peter's own click, so usage records stay honest.

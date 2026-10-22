@@ -42,11 +42,13 @@ REQUESTS = Path.home() / "Second Brain/.inbox/requests.jsonl"
 SAVE_KEY_RE = re.compile(r"^mtts[\w.-]{0,60}$")
 
 TAILNET = "jaunt.tailc02ac4.ts.net"
-ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", f"{TAILNET}:{PORT}", TAILNET}
+TAILNET_APP = "mightier.tailc02ac4.ts.net"     # its own tailnet name (serve on 443 → 42200)
+TAILNET_HOSTS = (TAILNET, TAILNET_APP)
+ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}", f"{TAILNET}:{PORT}", TAILNET, TAILNET_APP, f"{TAILNET_APP}:443"}
 OWNER_LOGIN = os.environ.get("MTTS_OWNER_LOGIN", "peter@beard.blue")    # the tailnet's owner
 SAVE_SLOTS = 30                                      # backups kept per device and save key (oldest overwritten)
 SAVE_EVERY = 120                                     # seconds; changes sooner than this replace the newest slot
-ALLOWED_ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}", f"https://{TAILNET}:{PORT}"}
+ALLOWED_ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}", f"https://{TAILNET}:{PORT}", f"https://{TAILNET_APP}"}
 
 API = [
     ("GET", "/api", "this list", ""),
@@ -494,7 +496,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _via_tailnet(self):
         # tailscale serve always adds X-Forwarded-For and keeps the tailnet Host; a call made on the Mac has neither.
-        return bool(self.headers.get("X-Forwarded-For")) or self.headers.get("Host", "").startswith(TAILNET)
+        return bool(self.headers.get("X-Forwarded-For")) or self.headers.get("Host", "").startswith(TAILNET_HOSTS)
 
     def _caller_ok(self):
         return not self._via_tailnet() or self.headers.get("Tailscale-User-Login", "").lower() == OWNER_LOGIN
