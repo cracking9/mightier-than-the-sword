@@ -29,7 +29,7 @@ server-side game, so an agent cannot play a move through the API. What the API c
   `tailscale serve` adds `Tailscale-User-Login` and it must be `peter@beard.blue` (tagged devices and other users
   get 403). `GET /api/whoami` shows what the server sees.
 - **Health:** `GET /api/health` → `footprint_mb`, `code_waiting` (server code changed; it restarts itself between
-  jobs), `page_hash` (when it changes, open pages show a purple dot on ⚙ that reloads them).
+  jobs), `page_hash` (when it changes, open pages show a purple dot on ⚙ that reloads them; 20 px with a 44 × 44 tap area on touch screens).
 - **Requests:** `GET/POST /api/requests` (Peter's change requests to the MS chat; Inbox queue
   `~/Second Brain/.inbox/requests.jsonl`).
 - **Settings:** `GET/PATCH /api/settings` → `hide_from_alttab` (the Mac window app in Alt-Tab).

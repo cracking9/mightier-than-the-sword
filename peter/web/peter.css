@@ -60,3 +60,9 @@ button, [role="button"], select { touch-action: manipulation; }
   background: #3a2a1a; color: #fbf6ea; padding: 10px 16px; border-radius: 10px;
   font: 15px/1.35 -apple-system, system-ui, sans-serif; box-shadow: 0 4px 16px #0004;
 }
+
+/* Touch screens: a 20 px purple light with a 44 × 44 tap area (AW UI rule, 23 Oct 2026). Desktop keeps the small dot. */
+@media (pointer: coarse) {
+  #peter-dot { width: 20px; height: 20px; top: -8px; right: -8px; }
+  #peter-dot::before { content: ""; position: absolute; inset: -12px; }
+}
