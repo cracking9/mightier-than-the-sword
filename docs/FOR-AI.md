@@ -38,6 +38,6 @@ server-side game, so an agent cannot play a move through the API. What the API c
 
 - Upstream game: `src/` (owner's code; `AGENTS.md` and `docs/` are the owner's notes). Peter's only change in
   `src/` is the autosave effect in `src/ChapterApp.tsx`, marked `peter-app`.
-- Wrapper: `peter/server.py` (stdlib Python 3.13), `peter/web/` (⚙ menu, PWA manifest, offline service worker,
+- Wrapper: `peter/server.py` (stdlib Python 3.13), `peter/web/` (⚙ menu: Update is its one green default button and Enter does it, PWA manifest, offline service worker,
   icons), `peter/macos/` (launch agent `blue.beard.mightier-than-the-sword`, window app). Notes: `peter/README.md`.
 - Never push to the owner's GitHub repo unless Peter asks. `main` tracks upstream; work goes on `peter-app`.

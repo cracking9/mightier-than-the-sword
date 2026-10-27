@@ -39,7 +39,10 @@ button, [role="button"], select { touch-action: manipulation; }
   min-height: 40px; padding: 6px 14px; border-radius: 9px; border: 1px solid #8c2b2b;
   background: #fff; color: #8c2b2b; font: inherit; cursor: pointer;
 }
-#peter-menu button.primary { background: #8c2b2b; color: #fff; }
+/* The one default action is filled green (the game's own teal-green) and Enter does it (AW UI rule, 27 Oct 2026). */
+#peter-menu button.primary { background: #215f57; border-color: #215f57; color: #fff; font-weight: 650; }
+#peter-menu button.primary:hover { background: #184a44; }
+#peter-menu button kbd { font: 12px/1 inherit; opacity: .8; margin-left: 4px; }
 #peter-menu button:disabled { opacity: .5; cursor: default; }
 #peter-menu ul { list-style: none; margin: 4px 0; padding: 0; }
 #peter-menu li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #eadfca; }

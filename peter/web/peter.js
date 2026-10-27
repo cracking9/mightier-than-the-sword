@@ -70,7 +70,7 @@
   menu.innerHTML = `
     <h3>Version</h3>
     <div class="muted" id="pm-version">…</div>
-    <div class="row"><button type="button" class="primary" id="pm-update">Update</button>
+    <div class="row"><button type="button" class="primary" id="pm-update">Update <kbd>↵</kbd></button>
       <span class="muted" id="pm-step"></span></div>
     <div class="error" id="pm-update-error" hidden></div>
     <h3>Saved games</h3>
@@ -101,7 +101,7 @@
       u.behind === 0 ? ' · up to date' : '';
     $('#pm-version').textContent = b ? `Built ${fmt(b.built_at)} (${b.commit})${behind}` : 'Building…';
     const btn = $('#pm-update');
-    btn.textContent = running ? (j.stop ? 'Stopping…' : 'Stop updating') : 'Update';
+    btn.innerHTML = running ? (j.stop ? 'Stopping…' : 'Stop updating') : 'Update <kbd>↵</kbd>';
     btn.classList.toggle('primary', !running);
     $('#pm-step').textContent = running ? j.step : (j && j.state === 'done' && j.note) || '';
     const err = $('#pm-update-error');
@@ -134,7 +134,16 @@
     if (e.target.id === 'peter-dot') { usage('settings:reload for new version'); location.reload(); return; }
     menu.hidden ? openMenu() : closeMenu();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) closeMenu(); });
+  document.addEventListener('keydown', (e) => {
+    if (menu.hidden) return;
+    if (e.key === 'Escape') closeMenu();
+    // Enter does the default (green) action, Update, unless focus is in the request box or on another control (AW UI rule, 27 Oct 2026).
+    const t = document.activeElement;
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !(t && t.matches('textarea, input, button, select, a'))) {
+      const btn = $('#pm-update');
+      if (btn.classList.contains('primary') && !btn.disabled) { e.preventDefault(); btn.click(); }
+    }
+  });
   document.addEventListener('pointerdown', (e) => {
     if (!menu.hidden && !menu.contains(e.target) && !gear.contains(e.target)) closeMenu();
   });
