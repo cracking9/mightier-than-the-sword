@@ -192,6 +192,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func webView(_ wv: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
+        // A file dropped where the page doesn't catch it navigates to file://…: ignore it rather than open it in Preview (WA, 29 Oct 2026).
+        if url.isFileURL && action.navigationType != .linkActivated { return decisionHandler(.cancel) }
         let localFrame = action.targetFrame.map { !$0.isMainFrame } == true && ["127.0.0.1", "localhost"].contains(url.host ?? "")
         if isOurs(url) || localFrame || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
             // localFrame: another local app embedded in this page (Chat Archive's Inbox inside Project Status)
