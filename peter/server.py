@@ -71,6 +71,8 @@ API = [
     ("POST", "/api/jobs/<id>/stop", "stop a job at its next safe step (keeps the running build)", "{}"),
     ("GET", "/api/requests", "this app's Requests with replies", ""),
     ("POST", "/api/requests", "send a Request to the MS chat", '{"text": "…", "page": "start screen"}'),
+    ("POST", "/api/errors/report", "file an Error: Request to the MS chat (what a click on an error does; repeats within 10 min add 'seen again ×N')",
+     '{"message": "Update failed: …", "details": {"last_click": "settings:update", "endpoint": "POST /api/update", "status": 500, "page": "/", "device": "iPad", "stack": "…"}}'),
     ("POST", "/api/usage", "click record, saved in usage.json", '{"name": "settings:update"}'),
     ("GET", "/api/usage", "click counts", ""),
     ("GET", "/for-ai", "the guide for AI agents (docs/FOR-AI.md, plain text; also /for-ai.md)", ""),
@@ -421,6 +423,49 @@ def add_request(text, page=""):
     return rid
 
 
+_errors_lock = threading.Lock()
+_recent_errors = {}          # message → {"id", "epoch", "count"}: the same error within 10 minutes adds to its Request
+
+
+def git_commit():
+    try:
+        return subprocess.run(["git", "-C", str(PETER.parent), "rev-parse", "--short", "HEAD"],
+                              capture_output=True, text=True, timeout=5).stdout.strip() or "?"
+    except (OSError, subprocess.SubprocessError):
+        return "?"
+
+
+def report_error(message, details=None, by="peter"):
+    """An error Peter clicked (or a caller posted): one `Error:` Request to the MS chat, repeats folded in."""
+    message = " ".join(str(message or "").split())[:500]
+    if not message:
+        raise ValueError("say what the error was")
+    d = details if isinstance(details, dict) else {}
+    with _errors_lock:
+        seen = _recent_errors.get(message)
+        if seen and time.time() - seen["epoch"] < 600:
+            seen["count"] += 1
+            seen["epoch"] = time.time()
+            with open(REQUESTS, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"id": seen["id"], "time": now(), "event": "seen_again", "count": seen["count"],
+                                    "text": f"seen again ×{seen['count']}", "to": f"{APP} app", "app": APP}) + "\n")
+            print(f"{now()} error seen again ×{seen['count']}: {message}", flush=True)
+            return {"id": seen["id"], "seen_again": seen["count"]}
+        lines = [f"Error: {message}"]
+        for key, label in (("last_click", "Last click"), ("endpoint", "Endpoint"), ("status", "HTTP status"),
+                           ("page", "Page"), ("device", "Device")):
+            if d.get(key) not in (None, ""):
+                lines.append(f"{label}: {str(d[key])[:300]}")
+        lines.append(f"Version: {git_commit()} (wrapper), game build {(current_build() or {}).get('commit', '?')}")
+        lines.append(f"Time: {now()} · by {by}")
+        if d.get("stack"):
+            lines.append("Stack:\n" + str(d["stack"])[:2000])
+        rid = add_request("\n".join(lines), d.get("page", ""))
+        _recent_errors[message] = {"id": rid, "epoch": time.time(), "count": 1}
+    print(f"{now()} error reported ({rid}): {message}", flush=True)
+    return {"id": rid}
+
+
 def app_requests():
     out = {}
     for raw in (REQUESTS.read_text(encoding="utf-8").splitlines() if REQUESTS.exists() else []):
@@ -485,6 +530,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def _error(self, code, msg):
+        if int(code) >= 500:     # server errors go to the log in the same words the page shows (error-report rule)
+            print(f"{now()} error {int(code)} {self.command} {urlparse(self.path).path}: {msg}", flush=True)
         self._send(code, {"error": msg})
 
     def _host_ok(self):
@@ -640,6 +687,8 @@ class Handler(BaseHTTPRequestHandler):
                     j["stop"], j["step"] = True, "Stopping…"
                     touch_usage("settings:stop update", by)
                 return self._send(200, public_job(j))
+            if verb == "POST" and p == "/api/errors/report":
+                return self._send(200, report_error(data.get("message"), data.get("details"), by))
             if verb == "POST" and p == "/api/requests":
                 rid = add_request(data.get("text"), data.get("page", ""))
                 touch_usage("settings:request a change", by)

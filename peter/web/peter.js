@@ -2,6 +2,7 @@
 // Request a change), automatic save backups to the Mac, the purple out-of-date light, usage records.
 // Every action here has a JSON endpoint (GET /api).
 (() => {
+  'use strict';
   const SAVE_RE = /^mtts/;
   const PAGE = new URL(document.currentScript.src).searchParams.get('v') || '';
   const ua = navigator.userAgent;
@@ -16,10 +17,15 @@
       headers: { 'Content-Type': 'application/json', 'X-Peter-UI': '1' }, body: JSON.stringify(body),
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    if (!r.ok) {
+      const e = new Error(data.error || `HTTP ${r.status}`);
+      e.endpoint = `${body === undefined ? 'GET' : method || 'POST'} ${path}`; e.status = r.status;
+      throw e;
+    }
     return data;
   };
-  const usage = (name) => api('/api/usage', { name }).catch(() => {});
+  let lastClick = '';
+  const usage = (name) => { lastClick = name; return api('/api/usage', { name }).catch(() => {}); };
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
@@ -31,6 +37,69 @@
     toast.textContent = text; toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, ms);
   };
+
+  // ---------- errors: they stay until closed, and a tap sends them to the MS chat (Peter's rule, 4 Nov 2026) ----------
+  const errBox = document.createElement('div');
+  errBox.id = 'peter-errors'; errBox.setAttribute('role', 'alert');
+  const errors = [];                 // newest last: {message, details, count, el}
+  const QUEUE = 'peter-error-queue';
+  const details = (err, extra) => ({
+    last_click: lastClick, endpoint: err?.endpoint || '', status: err?.status || '',
+    page: location.pathname + location.hash, device: DEVICE === 'Mac' && /Mightier/.test(ua) ? 'Mac window app' : DEVICE,
+    stack: String(err?.stack || '').slice(0, 2000), ...extra,
+  });
+  const queued = () => { try { return JSON.parse(localStorage.getItem(QUEUE) || '[]'); } catch { return []; } };
+  const setQueued = (q) => { try { q.length ? localStorage.setItem(QUEUE, JSON.stringify(q.slice(-20))) : localStorage.removeItem(QUEUE); } catch { /* private window */ } };
+  const flushQueue = async () => {
+    const q = queued();
+    while (q.length) {
+      try { await api('/api/errors/report', q[0]); q.shift(); setQueued(q); } catch { return; }
+    }
+  };
+  const renderErrors = () => {
+    const shown = errors.slice(-3);
+    errBox.replaceChildren(...shown.map((x) => x.el));
+    if (errors.length > 3) {
+      const more = document.createElement('div');
+      more.className = 'more'; more.textContent = `+${errors.length - 3} more`;
+      errBox.prepend(more);
+    }
+  };
+  const closeError = (x) => { const i = errors.indexOf(x); if (i >= 0) errors.splice(i, 1); renderErrors(); };
+  // Sends one error; the error turns into a quiet "Sent ✓" line, or stays up (and is queued) if the Mac can't be reached.
+  const sendError = async (message, info, onSent) => {
+    const report = { message, details: info };
+    try { await api('/api/errors/report', report); onSent(true); }
+    catch { const q = queued(); q.push(report); setQueued(q); onSent(false); }
+  };
+  const sayError = (message, err, extra) => {
+    const same = errors.find((x) => x.message === message);
+    if (same) { same.count++; same.el.querySelector('.count').textContent = ` ×${same.count}`; return; }
+    const x = { message, details: details(err, extra), count: 1, el: document.createElement('div') };
+    x.el.className = 'err';
+    x.el.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><span class="msg">${esc(message)}<span class="count"></span></span><span class="hint">Tap to send to MS</span>`;
+    x.el.addEventListener('click', (e) => {
+      if (e.target.closest('.x')) { closeError(x); return; }
+      if (x.el.classList.contains('sent')) return;
+      sendError(message, x.details, (ok) => {
+        if (!ok) { x.el.querySelector('.hint').textContent = 'The Mac is not answering: it will be sent when it is back'; return; }
+        x.el.classList.add('sent'); x.el.querySelector('.hint').textContent = 'Sent to MS ✓';
+        setTimeout(() => closeError(x), 4000);       // a sent error is no longer an error: it may fade
+      });
+    });
+    errors.push(x); renderErrors();
+  };
+  // Error lines inside the ⚙ menu stay too, and a tap on one sends it the same way.
+  const inlineError = (el, message, err) => {
+    el.hidden = false; el.textContent = message; el.classList.remove('sent');
+    el.dataset.hint = 'Tap to send to MS'; el._details = details(err);
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && errors.length && (!menu || menu.hidden)) closeError(errors[errors.length - 1]);
+  });
+  addEventListener('online', flushQueue);
+  setInterval(flushQueue, 60000);
+  setTimeout(flushQueue, 5000);
 
   // ---------- automatic backups to the Mac ----------
   const sent = {};
@@ -44,7 +113,7 @@
       api('/api/saves', { device: DEVICE, key, data }).then(() => { sent[key] = data; backupError = ''; }).catch((e) => {
         // The Mac asleep or out of reach (TypeError) is normal; a refusal is said once, not every 20 s.
         if (e instanceof TypeError || e.message === backupError) return;
-        backupError = e.message; say(`The save couldn't be copied to the Mac: ${e.message}`, 7000);
+        backupError = e.message; sayError(`The save couldn't be copied to the Mac: ${e.message}`, e);
       });
     }
   };
@@ -83,8 +152,9 @@
     <label class="toggle"><input type="checkbox" id="pm-alttab"> Hide from Alt-Tab</label>
     <h3>Request a change</h3>
     <textarea id="pm-request" placeholder="What should change? Enter sends."></textarea>
-    <div class="row"><button type="button" id="pm-send">Send</button><span class="muted" id="pm-sent"></span></div>`;
-  document.body.append(gear, menu, toast);
+    <div class="row"><button type="button" id="pm-send">Send</button><span class="muted" id="pm-sent"></span></div>
+    <div class="error" id="pm-send-error" hidden></div>`;
+  document.body.append(gear, menu, toast, errBox);
 
   const after = sessionStorage.getItem('peter-after-reload');
   if (after) { sessionStorage.removeItem('peter-after-reload'); say(after, 7000); }
@@ -106,7 +176,7 @@
     $('#pm-step').textContent = running ? j.step : (j && j.state === 'done' && j.note) || '';
     const err = $('#pm-update-error');
     err.hidden = !(j && j.state === 'failed' && j.kind === 'update');
-    if (!err.hidden) err.textContent = `Update failed: ${j.error}`;
+    if (!err.hidden && err.textContent !== `Update failed: ${j.error}`) inlineError(err, `Update failed: ${j.error}`, { endpoint: 'job update', stack: j.error });
     $('#pm-alttab').checked = !!status.settings?.hide_from_alttab;
     if (running && !poll) poll = setInterval(refresh, 1500);
     if (!running && poll) { clearInterval(poll); poll = null; }
@@ -153,7 +223,7 @@
     try {
       if (j && j.state === 'running') await api(`/api/jobs/${j.id}/stop`, {});
       else await api('/api/update', {});
-    } catch (e) { $('#pm-update-error').hidden = false; $('#pm-update-error').textContent = e.message; }
+    } catch (e) { inlineError($('#pm-update-error'), e.message, e); }
     refresh();
   });
   $('#pm-saves').addEventListener('click', async (e) => {
@@ -161,12 +231,11 @@
     if (!id) return;
     usage('settings:restore backup');
     try { const s = await api(`/api/saves/${id}`); putSave(s.data, `Restored the game from ${fmt(s.at)}`); }
-    catch (err) { say(`Couldn't restore: ${err.message}`); }
+    catch (err) { sayError(`Couldn't restore: ${err.message}`, err); }
   });
   const openFile = async (file) => {
-    const errBox = $('#pm-open-error');
     try { usage('settings:open save file'); putSave(await file.text(), `Opened ${file.name}`); }
-    catch (err) { errBox.hidden = false; errBox.textContent = `Couldn't open it: ${err.message}`; }
+    catch (err) { inlineError($('#pm-open-error'), `Couldn't open it: ${err.message}`, err); }
   };
   $('#pm-open').addEventListener('click', () => $('#pm-file').click());
   $('#pm-file').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); });
@@ -178,17 +247,25 @@
   });
   $('#pm-alttab').addEventListener('change', async (e) => {
     try { await api('/api/settings', { hide_from_alttab: e.target.checked }, 'PATCH'); }
-    catch (err) { e.target.checked = !e.target.checked; say(`Couldn't change it: ${err.message}`); }
+    catch (err) { e.target.checked = !e.target.checked; sayError(`Couldn't change Hide from Alt-Tab: ${err.message}`, err); }
   });
   const send = async () => {
     const box = $('#pm-request');
     if (!box.value.trim()) return;
     try {
       await api('/api/requests', { text: box.value, page: document.title });
-      box.value = ''; closeMenu(); say('Sent to the Mightier than the Sword chat.');
-    } catch (err) { $('#pm-sent').textContent = `Not sent: ${err.message}`; }
+      box.value = ''; $('#pm-send-error').hidden = true; closeMenu(); say('Sent to the Mightier than the Sword chat.');
+    } catch (err) { inlineError($('#pm-send-error'), `Request not sent: ${err.message}`, err); }
   };
   $('#pm-send').addEventListener('click', send);
+  menu.addEventListener('click', (e) => {
+    const el = e.target.closest('.error');
+    if (!el || el.classList.contains('sent')) return;
+    sendError(el.textContent, el._details || details(), (ok) => {
+      el.dataset.hint = ok ? 'Sent to MS ✓' : 'The Mac is not answering: it will be sent when it is back';
+      if (ok) el.classList.add('sent');
+    });
+  });
   $('#pm-request').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });

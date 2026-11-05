@@ -2,7 +2,7 @@
 [hidden] { display: none !important; }
 .peter-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; --kb: 0px; }
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button, [role="button"], select { touch-action: manipulation; }
 @media (pointer: coarse) {
@@ -11,7 +11,7 @@ button, [role="button"], select { touch-action: manipulation; }
 
 #peter-gear {
   position: fixed; z-index: 1000;
-  right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
+  right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + var(--kb) + env(safe-area-inset-bottom));
   width: 44px; height: 44px; border-radius: 50%;
   border: 1.5px solid #8c2b2b; background: #fbf6ea; color: #8c2b2b;
   font: 22px/1 -apple-system, system-ui, sans-serif; cursor: pointer;
@@ -25,8 +25,8 @@ button, [role="button"], select { touch-action: manipulation; }
 
 #peter-menu {
   position: fixed; z-index: 1001;
-  right: calc(10px + env(safe-area-inset-right)); bottom: calc(62px + env(safe-area-inset-bottom));
-  width: min(360px, calc(100vw - 20px)); max-height: calc(100dvh - 90px); overflow: auto;
+  right: calc(10px + env(safe-area-inset-right)); bottom: calc(62px + var(--kb) + env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 20px)); max-height: calc(100% - 90px - var(--kb)); overflow: auto; box-sizing: border-box;
   background: #fbf6ea; color: #3a2a1a; border: 1.5px solid #8c2b2b; border-radius: 14px;
   box-shadow: 0 8px 28px #3a2a1a44; padding: 14px 16px;
   font: 15px/1.4 -apple-system, system-ui, sans-serif; text-align: left;
@@ -55,11 +55,35 @@ button, [role="button"], select { touch-action: manipulation; }
 #peter-menu label.toggle input { width: 20px; height: 20px; accent-color: #8c2b2b; }
 #peter-menu .drop { border: 1.5px dashed #c9b896; border-radius: 10px; padding: 8px; }
 #peter-menu.dragging .drop { border-color: #8c2b2b; background: #f6e9e9; }
-#peter-menu .error { color: #a31616; }
+#peter-menu .error { color: #a31616; cursor: pointer; }
+#peter-menu .error[data-hint]::after { content: " · " attr(data-hint); color: #7a6a58; font-size: 12px; }
+#peter-menu .error.sent { color: #215f57; }
+
+/* Errors stay until closed with ×; a tap sends one to the MS chat (Peter's rule, 4 Nov 2026). At most 3 show, plus "+N more". */
+#peter-errors {
+  position: fixed; z-index: 1003; left: 50%; transform: translateX(-50%);
+  top: calc(10px + env(safe-area-inset-top)); width: min(520px, calc(100vw - 32px));
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+}
+#peter-errors > div { pointer-events: auto; }
+#peter-errors .err {
+  position: relative; background: #a31616; color: #fff; border-radius: 10px; padding: 10px 44px 10px 14px;
+  font: 15px/1.35 -apple-system, system-ui, sans-serif; box-shadow: 0 4px 16px #0004; cursor: pointer;
+}
+#peter-errors .err .hint { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }
+#peter-errors .err.sent { background: #215f57; }
+#peter-errors .err .x {
+  position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none;
+  color: inherit; font: 24px/1 -apple-system, system-ui, sans-serif; cursor: pointer;
+}
+#peter-errors .more {
+  align-self: center; background: #3a2a1a; color: #fbf6ea; border-radius: 999px; padding: 3px 12px;
+  font: 13px/1.4 -apple-system, system-ui, sans-serif;
+}
 
 #peter-toast {
   position: fixed; z-index: 1002; left: 50%; transform: translateX(-50%);
-  bottom: calc(66px + env(safe-area-inset-bottom)); max-width: min(520px, 90vw);
+  bottom: calc(66px + var(--kb) + env(safe-area-inset-bottom)); max-width: min(520px, 90vw);
   background: #3a2a1a; color: #fbf6ea; padding: 10px 16px; border-radius: 10px;
   font: 15px/1.35 -apple-system, system-ui, sans-serif; box-shadow: 0 4px 16px #0004;
 }

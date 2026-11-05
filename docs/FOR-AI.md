@@ -33,6 +33,12 @@ server-side game, so an agent cannot play a move through the API. What the API c
 - **Requests:** `GET/POST /api/requests` (Peter's change requests to the MS chat; Inbox queue
   `~/Second Brain/.inbox/requests.jsonl`).
 - **Settings:** `GET/PATCH /api/settings` → `hide_from_alttab` (the Mac window app in Alt-Tab).
+- **Errors:** every error the wrapper shows stays up (stack top centre, at most 3 plus "+N more", repeats ×N) until closed
+  with × or Escape. Tapping one sends `POST /api/errors/report {message, details}`, which files an `Error: …` Request to
+  this chat (last click, endpoint/status, page, device, version, time, stack ≤ 2 KB); the same error within 10 min only
+  adds a "seen again ×N" line. Unsent reports wait in localStorage `peter-error-queue`. Server 500s are logged in the same words.
+- **iPad keyboard:** head.html sets `--kb` (height of the on-screen keyboard bar, ≥ 76 px while typing on touch screens);
+  the gear, menu and toasts sit above it. Test by setting `--kb` on `<html>` by hand.
 
 ## Code
 

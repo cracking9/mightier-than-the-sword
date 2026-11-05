@@ -75,3 +75,37 @@ class Caller(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ErrorReports(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.srv = load()
+        d = Path(self.tmp.name)
+        self.srv.STATE, self.srv.REQUESTS = d, d / "requests.jsonl"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def lines(self):
+        return [json.loads(x) for x in self.srv.REQUESTS.read_text().splitlines()]
+
+    def test_one_error_files_one_request_to_the_app(self):
+        rid = self.srv.report_error("Update failed: boom", {"endpoint": "POST /api/update", "status": 500,
+                                                             "device": "iPad", "stack": "x" * 5000})["id"]
+        (r,) = self.lines()
+        self.assertEqual((r["id"], r["to"], r["event"]), (rid, "Mightier than the Sword app", "request"))
+        self.assertTrue(r["text"].startswith("Error: Update failed: boom\n"))
+        self.assertIn("Endpoint: POST /api/update", r["text"])
+        self.assertLess(len(r["text"]), 3000)               # the stack is trimmed to 2 KB
+
+    def test_the_same_error_within_ten_minutes_adds_seen_again(self):
+        a = self.srv.report_error("Couldn't restore: gone")["id"]
+        b = self.srv.report_error("Couldn't restore: gone")
+        self.assertEqual((b["id"], b["seen_again"]), (a, 2))
+        self.assertEqual([x["event"] for x in self.lines()], ["request", "seen_again"])
+        self.assertEqual(len(self.srv.app_requests()), 1)
+
+    def test_an_empty_error_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.srv.report_error("   ")
