@@ -46,8 +46,14 @@
   const details = (err, extra) => ({
     last_click: lastClick, endpoint: err?.endpoint || '', status: err?.status || '',
     page: location.pathname + location.hash, device: DEVICE === 'Mac' && /Mightier/.test(ua) ? 'Mac window app' : DEVICE,
-    stack: String(err?.stack || '').slice(0, 2000), ...extra,
+    stack: String(err?.stack || '').slice(0, 2000), happened: new Date().toISOString(), ...extra,
   });
+  // A sent error is no longer an error: it turns green and may fade.
+  const markSent = (x) => {
+    if (x.el.classList.contains('sent')) return;
+    x.el.classList.add('sent'); x.el.querySelector('.hint').textContent = 'Sent to MS ✓';
+    setTimeout(() => closeError(x), 4000);
+  };
   const queued = () => { try { const q = JSON.parse(localStorage.getItem(QUEUE) || '[]'); return Array.isArray(q) ? q : []; } catch { return []; } };
   const setQueued = (q) => { try { q.length ? localStorage.setItem(QUEUE, JSON.stringify(q.slice(-20))) : localStorage.removeItem(QUEUE); } catch { /* private window */ } };
   let flushing = false;
@@ -60,6 +66,7 @@
         if (!q.length) return;
         const report = q[0];
         try { await api('/api/errors/report', report); } catch { return; }
+        errors.filter((x) => x.message === report.message).forEach(markSent);   // a queued error still on screen
         // A failed send may have appended a report while this request was in flight.
         // Read storage again so acknowledging this report cannot discard that newer one.
         const latest = queued();
@@ -88,15 +95,15 @@
     const same = errors.find((x) => x.message === message);
     if (same) { same.count++; same.el.querySelector('.count').textContent = ` ×${same.count}`; return; }
     const x = { message, details: details(err, extra), count: 1, el: document.createElement('div') };
-    x.el.className = 'err';
+    x.el.className = 'err'; x.el.tabIndex = 0; x.el.setAttribute('role', 'button');
+    x.el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === x.el) { e.preventDefault(); x.el.click(); } });
     x.el.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><span class="msg">${esc(message)}<span class="count"></span></span><span class="hint">Tap to send to MS</span>`;
     x.el.addEventListener('click', (e) => {
       if (e.target.closest('.x')) { closeError(x); return; }
       if (x.el.classList.contains('sent')) return;
       sendError(message, x.details, (ok) => {
         if (!ok) { x.el.querySelector('.hint').textContent = 'The Mac is not answering: it will be sent when it is back'; return; }
-        x.el.classList.add('sent'); x.el.querySelector('.hint').textContent = 'Sent to MS ✓';
-        setTimeout(() => closeError(x), 4000);       // a sent error is no longer an error: it may fade
+        markSent(x);
       });
     });
     errors.push(x); renderErrors();

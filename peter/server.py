@@ -442,6 +442,8 @@ def report_error(message, details=None, by="peter"):
         raise ValueError("say what the error was")
     d = details if isinstance(details, dict) else {}
     with _errors_lock:
+        for old in [m for m, v in _recent_errors.items() if time.time() - v["epoch"] >= 600]:
+            del _recent_errors[old]          # keep only the last 10 minutes
         seen = _recent_errors.get(message)
         if seen and time.time() - seen["epoch"] < 600:
             seen["count"] += 1
@@ -458,6 +460,8 @@ def report_error(message, details=None, by="peter"):
                 lines.append(f"{label}: {str(d[key])[:300]}")
         lines.append(f"Version: {git_commit()} (wrapper), game build {(current_build() or {}).get('commit', '?')}")
         lines.append(f"Time: {now()} · by {by}")
+        if d.get("happened"):
+            lines.append(f"Happened: {str(d['happened'])[:40]} (on the device; the report may have waited offline)")
         if d.get("stack"):
             lines.append("Stack:\n" + str(d["stack"])[:2000])
         rid = add_request("\n".join(lines), d.get("page", ""))
