@@ -73,10 +73,6 @@ class Caller(unittest.TestCase):
         self.assertFalse(self.check({"Host": "127.0.0.1:42200", "X-Forwarded-For": "100.1.2.3"}))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ErrorReports(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -109,3 +105,7 @@ class ErrorReports(unittest.TestCase):
     def test_an_empty_error_is_refused(self):
         with self.assertRaises(ValueError):
             self.srv.report_error("   ")
+
+
+if __name__ == "__main__":
+    unittest.main()

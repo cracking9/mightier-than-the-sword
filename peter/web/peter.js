@@ -48,13 +48,25 @@
     page: location.pathname + location.hash, device: DEVICE === 'Mac' && /Mightier/.test(ua) ? 'Mac window app' : DEVICE,
     stack: String(err?.stack || '').slice(0, 2000), ...extra,
   });
-  const queued = () => { try { return JSON.parse(localStorage.getItem(QUEUE) || '[]'); } catch { return []; } };
+  const queued = () => { try { const q = JSON.parse(localStorage.getItem(QUEUE) || '[]'); return Array.isArray(q) ? q : []; } catch { return []; } };
   const setQueued = (q) => { try { q.length ? localStorage.setItem(QUEUE, JSON.stringify(q.slice(-20))) : localStorage.removeItem(QUEUE); } catch { /* private window */ } };
+  let flushing = false;
   const flushQueue = async () => {
-    const q = queued();
-    while (q.length) {
-      try { await api('/api/errors/report', q[0]); q.shift(); setQueued(q); } catch { return; }
-    }
+    if (flushing) return;
+    flushing = true;
+    try {
+      while (true) {
+        const q = queued();
+        if (!q.length) return;
+        const report = q[0];
+        try { await api('/api/errors/report', report); } catch { return; }
+        // A failed send may have appended a report while this request was in flight.
+        // Read storage again so acknowledging this report cannot discard that newer one.
+        const latest = queued();
+        if (JSON.stringify(latest[0]) === JSON.stringify(report)) latest.shift();
+        setQueued(latest);
+      }
+    } finally { flushing = false; }
   };
   const renderErrors = () => {
     const shown = errors.slice(-3);
@@ -223,7 +235,7 @@
     try {
       if (j && j.state === 'running') await api(`/api/jobs/${j.id}/stop`, {});
       else await api('/api/update', {});
-    } catch (e) { inlineError($('#pm-update-error'), e.message, e); }
+    } catch (e) { sayError(`Couldn't update: ${e.message}`, e); }
     refresh();
   });
   $('#pm-saves').addEventListener('click', async (e) => {
