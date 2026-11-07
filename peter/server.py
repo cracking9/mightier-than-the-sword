@@ -53,7 +53,7 @@ ALLOWED_ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}", f"htt
 API = [
     ("GET", "/api", "this list", ""),
     ("GET", "/api/whoami", "who the server thinks is calling: {via_tailnet, login, allowed}", ""),
-    ("GET", "/api/health", "ok, app, port, footprint_mb, code_waiting, page_hash, build {commit, built_at}", ""),
+    ("GET", "/api/health", "ok, app, port, footprint_mb, purple light (code_waiting, code_changes, code_tip, page_hash, page_log), build {commit, built_at}", ""),
     ("GET", "/api/status", "what the ⚙ menu shows: build, update {behind, checked_at}, job, settings", ""),
     ("GET", "/api/settings", "{hide_from_alttab}", ""),
     ("PATCH", "/api/settings", "change settings; hide_from_alttab writes this app's key in the shared Alt-Tab file",
@@ -108,14 +108,14 @@ def write_json(p, data):
 
 # ---------- code and page hashes (the purple light) ----------
 
-def code_hash():
-    h = hashlib.sha256()
-    for f in sorted(PETER.glob("*.py")):
-        h.update(f.read_bytes())
-    return h.hexdigest()[:16]
+# Kit light (ranch-kit python/code_light.py, re-copied, never edited; AW purple light v2, 6 Nov 2026):
+# solid = new server code waiting for a safe moment (listed by commit subject), pulsing = a newer page.
+sys.path.insert(0, str(PETER))
+from code_light import CodeLight  # noqa: E402
 
-
-STARTED_CODE = code_hash()
+LIGHT = CodeLight(root=REPO, code=["peter/*.py"], name="mightier-than-the-sword",
+                  page=["peter/web/peter.js", "peter/web/peter.css", "peter/web/head.html", "peter/web/_kit/*"],
+                  code_tip="Waiting to restart the Mightier server when no update job is running:")
 
 
 def current_build():
@@ -130,15 +130,23 @@ def build_dir():
 
 
 def page_hash():
-    h = hashlib.sha256()
+    """The wrapper's page files and kit (LIGHT) plus the game build being served."""
+    h = hashlib.sha256(LIGHT.page_hash().encode())
     d = build_dir()
     if d:
         h.update((d / "index.html").read_bytes())
-    for name in ("peter.js", "peter.css", "head.html"):
-        f = PETER / "web" / name
-        if f.exists():
-            h.update(f.read_bytes())
     return h.hexdigest()[:16]
+
+
+def light_status():
+    """The purple light's answer: LIGHT.status() with our page_hash, plus a line for a new game build."""
+    s = LIGHT.status()
+    s["page_hash"] = page_hash()
+    b = current_build()
+    if b:
+        subject = LIGHT._git("log", "-1", "--format=%s", b["commit"]) or "the designer's latest changes"
+        s["page_log"] = [{"id": f"build:{b['commit']}", "text": f"New game version {b['commit']}: {subject}"}] + s["page_log"]
+    return s
 
 
 def footprint_mb():
@@ -602,14 +610,13 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/health":
             b = current_build()
             return self._send(200, {"ok": True, "app": APP, "port": PORT, "footprint_mb": footprint_mb(),
-                                    "code_waiting": code_hash() != STARTED_CODE, "page_hash": page_hash(),
+                                    **light_status(),
                                     "build": b and {"commit": b["commit"], "built_at": b["built_at"]}})
         if p == "/api/status":
             info = {k: v for k, v in UPDATE_INFO.items() if k != "checked_epoch"}
             last = max(JOBS.values(), key=lambda j: j["started"], default=None)
             return self._send(200, {"build": current_build(), "update": info, "job": public_job(last),
-                                    "settings": get_settings(), "page_hash": page_hash(),
-                                    "code_waiting": code_hash() != STARTED_CODE})
+                                    "settings": get_settings(), **light_status()})
         if p == "/api/settings":
             return self._send(200, get_settings())
         if p == "/api/saves":
@@ -706,11 +713,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def self_restart_watch():
     """Server code changed on disk: exit between jobs so launchd starts the new code (KeepAlive)."""
-    while True:
-        time.sleep(30)
-        if code_hash() != STARTED_CODE and not running_job():
-            print(f"{now()} code changed; restarting", flush=True)
-            os._exit(0)
+    LIGHT.restart_when_updated(safe=lambda: not running_job(), every=15)
 
 
 def main():

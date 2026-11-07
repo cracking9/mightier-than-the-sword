@@ -18,9 +18,10 @@ button, [role="button"], select { touch-action: manipulation; }
   box-shadow: 0 2px 8px #3a2a1a33; opacity: .82;
 }
 #peter-gear:hover, #peter-gear:focus-visible { opacity: 1; }
-#peter-dot {
-  position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%;
-  background: #8a3ffc; border: 2px solid #fbf6ea;
+/* The purple update light (ranch-kit code-light): top right, clear of the game; the list it opens drops below it. */
+#codeLight {
+  position: fixed; z-index: 1002;
+  top: calc(8px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
 }
 
 #peter-menu {
@@ -90,6 +91,5 @@ button, [role="button"], select { touch-action: manipulation; }
 
 /* Touch screens: a 20 px purple light with a 44 × 44 tap area (AW UI rule, 23 Oct 2026). Desktop keeps the small dot. */
 @media (pointer: coarse) {
-  #peter-dot { width: 20px; height: 20px; top: -8px; right: -8px; }
-  #peter-dot::before { content: ""; position: absolute; inset: -12px; }
+  #codeLight { width: 44px; height: 44px; }
 }

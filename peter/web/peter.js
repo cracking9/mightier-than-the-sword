@@ -4,7 +4,6 @@
 (() => {
   'use strict';
   const SAVE_RE = /^mtts/;
-  const PAGE = new URL(document.currentScript.src).searchParams.get('v') || '';
   const ua = navigator.userAgent;
   const DEVICE = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad'
     : /iPhone/.test(ua) ? 'iPhone' : /Macintosh/.test(ua) ? 'Mac' : 'browser';
@@ -152,7 +151,7 @@
   // ---------- ⚙ and its menu ----------
   const gear = document.createElement('button');
   gear.id = 'peter-gear'; gear.type = 'button'; gear.title = 'Settings'; gear.setAttribute('aria-label', 'Settings');
-  gear.innerHTML = '⚙<span id="peter-dot" hidden title="A newer version is ready: tap to reload"></span>';
+  gear.textContent = '⚙';
   const menu = document.createElement('div');
   menu.id = 'peter-menu'; menu.hidden = true; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Settings');
   menu.innerHTML = `
@@ -220,7 +219,6 @@
   };
   const closeMenu = () => { menu.hidden = true; };
   gear.addEventListener('click', (e) => {
-    if (e.target.id === 'peter-dot') { usage('settings:reload for new version'); location.reload(); return; }
     menu.hidden ? openMenu() : closeMenu();
   });
   document.addEventListener('keydown', (e) => {
@@ -289,15 +287,10 @@
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
 
-  // ---------- purple light: a newer page is ready ----------
-  const checkHealth = async () => {
-    try {
-      const h = await api('/api/health');
-      $('#peter-dot').hidden = !(h.page_hash && PAGE && h.page_hash !== PAGE);
-    } catch { /* Mac asleep: keep playing from the cache */ }
-  };
-  setInterval(checkHealth, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkHealth(); });
+  // ---------- purple light (ranch-kit code-light.js): pulsing = newer page, solid = server update waiting ----------
+  const light = document.createElement('button'); light.id = 'codeLight'; light.type = 'button';
+  document.body.appendChild(light);
+  window.RanchCodeLight?.start({ statusUrl: '/api/health', beforeReload: backup });
 
   // ---------- usage: which game buttons get pressed ----------
   document.addEventListener('click', (e) => {
