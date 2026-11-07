@@ -28,8 +28,10 @@ server-side game, so an agent cannot play a move through the API. What the API c
 - **Who may call:** anything on the Mac itself. Over the tailnet the API answers only Peter's own devices:
   `tailscale serve` adds `Tailscale-User-Login` and it must be `peter@beard.blue` (tagged devices and other users
   get 403). `GET /api/whoami` shows what the server sees.
-- **Health:** `GET /api/health` → `footprint_mb`, `code_waiting` (server code changed; it restarts itself between
-  jobs), `page_hash` (when it changes, open pages show a purple dot on ⚙ that reloads them; 20 px with a 44 × 44 tap area on touch screens).
+- **Health:** `GET /api/health` → `footprint_mb` plus the purple light's answer (ranch-kit code light, top right of the page):
+  `code_waiting` + `code_changes` (server code changed; it restarts itself between update jobs; solid dot, click lists the changes),
+  `page_hash` + `page_log` (a newer page or game build; pulsing dot, click reloads). Before saving an uncommitted change into the
+  running app, write its note with `CodeLight.note(file, "what it does")` (peter/code_light.py); commit subjects are list items.
 - **Requests:** `GET/POST /api/requests` (Peter's change requests to the MS chat; Inbox queue
   `~/Second Brain/.inbox/requests.jsonl`).
 - **Settings:** `GET/PATCH /api/settings` → `hide_from_alttab` (the Mac window app in Alt-Tab).
