@@ -10,7 +10,7 @@ the designers' `main` cleanly.
 |---|---|
 | Server (stdlib Python 3.13, 127.0.0.1:42200) | `peter/server.py` |
 | Launch agent `blue.beard.mightier-than-the-sword` + tailnet serve | `peter/macos/install-server.sh` |
-| Window app (Dock) | `peter/macos/install-app.sh` → `~/Applications/Mightier than the Sword.app` |
+| Window app (Dock) | `peter/macos/install-app.sh` → `/Applications/Mightier than the Sword.app` |
 | ⚙ menu, backups, purple light, PWA, offline cache | `peter/web/` (injected into the built page at serve time) |
 | Builds | `.peter-build/a` and `b` (git-excluded); `build.json` in the state folder says which is live |
 | State | `~/Library/Application Support/Mightier than the Sword/` (saves/, usage.json, build.json, jobs.log) |

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds ~/Applications/Mightier than the Sword.app from the house window template (window-main.swift: a copy of
+# Builds /Applications/Mightier than the Sword.app from the house window template (window-main.swift: a copy of
 # ~/Projects/chat-archive/macos/window/main.swift, which gives ⌘Q, the Alt-Tab icon cover and in-app Inbox).
 # The server is the launch agent blue.beard.mightier-than-the-sword on 42200 (peter/macos/install-server.sh), so no
 # start helper. Signed with "Beard Blue Local Apps" so a rebuild keeps its macOS grants. Quits the running app first and rebuilds it in place.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NAME="Mightier than the Sword"; ID=blue.beard.mightier-than-the-sword.window
-A="$HOME/Applications/$NAME.app"
+A="/Applications/$NAME.app"
 TMP="$(mktemp -d)"
 swiftc -O -framework AppKit -framework WebKit -o "$TMP/window" "$HERE/window-main.swift"
 SIGN=$(security find-identity -p codesigning 2>/dev/null | awk '/"Beard Blue Local Apps"/ {print $2; exit}')
