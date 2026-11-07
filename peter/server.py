@@ -108,13 +108,14 @@ def write_json(p, data):
 
 # ---------- code and page hashes (the purple light) ----------
 
-# Kit light (ranch-kit python/code_light.py, re-copied, never edited; AW purple light v2, 6 Nov 2026):
-# solid = new server code waiting for a safe moment (listed by commit subject), pulsing = a newer page.
-sys.path.insert(0, str(PETER))
+# Live shared kit (Peter, 7 Nov 2026, q_f7f474aba494): pages load /_kit/kit.js from ~/Projects/ranch-kit-stable/web;
+# the purple light (solid = new server code waiting for a safe moment, pulsing = a newer page) follows kit changes itself.
+sys.path.insert(0, str(Path.home() / "Projects/ranch-kit-stable/python"))
+import kit_live  # noqa: E402
 from code_light import CodeLight  # noqa: E402
 
 LIGHT = CodeLight(root=REPO, code=["peter/*.py"], name="mightier-than-the-sword",
-                  page=["peter/web/peter.js", "peter/web/peter.css", "peter/web/head.html", "peter/web/_kit/*"],
+                  page=["peter/web/peter.js", "peter/web/peter.css", "peter/web/head.html"],
                   code_tip="Waiting to restart the Mightier server when no update job is running:")
 
 
@@ -648,6 +649,11 @@ class Handler(BaseHTTPRequestHandler):
                               {"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
         if p == "/apple-touch-icon.png" or p == "/favicon.ico":
             return self._file(PETER / "web/icons/icon-180.png")
+        if p.startswith(kit_live.PREFIX):
+            hit = kit_live.serve(p)
+            if not hit:
+                return self._error(404, "no such kit file")
+            return self._send(200, hit[0], hit[1], {"Cache-Control": "no-cache"})
         if p.startswith("/peter/"):
             f = (PETER / "web" / p[len("/peter/"):]).resolve()
             if f.is_file() and f.is_relative_to((PETER / "web").resolve()):
