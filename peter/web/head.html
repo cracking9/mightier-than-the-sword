@@ -10,23 +10,5 @@
 <meta name="apple-mobile-web-app-title" content="Mightier">
 <meta name="theme-color" content="#f6efe1">
 <link rel="stylesheet" href="/peter/peter.css">
-<script src="/peter/_kit/code-light.js" defer></script>
-<script>
-'use strict';
-// iPad keyboard bar: while a text field has focus, --kb is how much of the bottom the keyboard (or its floating
-// shortcut bar) covers, at least 76 px on touch screens; the ⚙ menu, gear and errors sit above it (AW, 30 Oct 2026).
-(() => {
-  const root = document.documentElement, vv = window.visualViewport;
-  const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || a.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])')); };
-  const set = () => {
-    let kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
-    if (typing() && navigator.maxTouchPoints > 1) kb = Math.max(kb, 76);
-    root.style.setProperty('--kb', Math.round(kb) + 'px');
-  };
-  set();
-  if (vv) { vv.addEventListener('resize', set); vv.addEventListener('scroll', set); }
-  addEventListener('resize', set);
-  document.addEventListener('focusin', set);
-  document.addEventListener('focusout', () => setTimeout(set, 50));
-})();
-</script>
+<script>window.RANCH_KIT = { app: 'mightier-than-the-sword', codeLight: { statusUrl: '/api/health' }, off: [] };</script>
+<script src="/_kit/kit.js"></script>

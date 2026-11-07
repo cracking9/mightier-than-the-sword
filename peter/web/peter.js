@@ -288,9 +288,8 @@
   });
 
   // ---------- purple light (ranch-kit code-light.js): pulsing = newer page, solid = server update waiting ----------
-  const light = document.createElement('button'); light.id = 'codeLight'; light.type = 'button';
-  document.body.appendChild(light);
-  window.RanchCodeLight?.start({ statusUrl: '/api/health', beforeReload: backup });
+  // Started by the live kit (/_kit/kit.js) after this script; it saves the story to the Mac before reloading.
+  if (window.RANCH_KIT?.codeLight) window.RANCH_KIT.codeLight.beforeReload = backup;
 
   // ---------- usage: which game buttons get pressed ----------
   document.addEventListener('click', (e) => {
