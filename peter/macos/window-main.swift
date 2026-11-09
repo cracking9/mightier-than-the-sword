@@ -36,6 +36,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func applicationDidFinishLaunching(_ n: Notification) {
         buildMenu()
+        // ⌘F finds in the page, like Chrome, and the page can't block it (Peter, 9 Nov 2026: "Every app should let me
+        // hit command + F to search the page ... I hate it when that's blocked"). ⌘G / ⇧⌘G: next / previous. From ranch-kit 62123b1.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            let mods = e.modifierFlags.intersection([.command, .shift, .option, .control])
+            guard mods == .command || mods == [.command, .shift], let w = e.window,
+                  let wv = w.contentView as? WKWebView, let k = e.charactersIgnoringModifiers?.lowercased() else { return e }
+            if k == "f" && mods == .command { FindBar.show(in: wv); return nil }
+            if k == "g", let bar = FindBar.bar(in: wv) { bar.search(backwards: mods.contains(.shift)); return nil }
+            return e
+        }
         NSEvent.addLocalMonitorForEvents(matching: .otherMouseDown) { e in   // mouse side buttons: back / forward
             guard let wv = e.window?.contentView as? WKWebView else { return e }
             if e.buttonNumber == 3 { wv.goBack(); return nil }
@@ -296,6 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func zoomOut(_ s: Any?) { zoom(1 / 1.1) }
     @objc func zoomReset(_ s: Any?) { (NSApp.keyWindow?.contentView as? WKWebView)?.pageZoom = 1 }
     func zoom(_ f: CGFloat) { if let wv = NSApp.keyWindow?.contentView as? WKWebView { wv.pageZoom *= f } }
+    @objc func findMenu(_ s: Any?) { if let wv = NSApp.keyWindow?.contentView as? WKWebView { FindBar.show(in: wv) } }
     @objc func openInBrowser(_ s: Any?) {
         if let u = (NSApp.keyWindow?.contentView as? WKWebView)?.url { NSWorkspace.shared.open(u) }
     }
@@ -321,6 +332,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         item(edit, "Copy", #selector(NSText.copy(_:)), "c")
         item(edit, "Paste", #selector(NSText.paste(_:)), "v")
         item(edit, "Select All", #selector(NSText.selectAll(_:)), "a")
+        edit.addItem(.separator())
+        item(edit, "Find…", #selector(findMenu(_:)), "f")
         let view = NSMenu(title: "View"); main.addItem(withTitle: "View", action: nil, keyEquivalent: "").submenu = view
         item(view, "Reload", #selector(reload(_:)), "r")
         item(view, "Back", #selector(back(_:)), "[")
@@ -333,6 +346,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         item(win, "Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")
         NSApp.windowsMenu = win
         NSApp.mainMenu = main
+    }
+}
+
+// MARK: find in page
+/// A small find bar at the window's top right: type to find (from the top), Return / ⌘G next, ⇧Return / ⇧⌘G previous,
+/// Esc or ✕ closes. Uses WKWebView.find, which selects and scrolls to each match.
+final class FindBar: NSVisualEffectView, NSSearchFieldDelegate {
+    let field = NSSearchField()
+    let status = NSTextField(labelWithString: "")
+    weak var web: WKWebView?
+
+    static func bar(in wv: WKWebView) -> FindBar? { wv.subviews.compactMap { $0 as? FindBar }.first }
+
+    static func show(in wv: WKWebView) {
+        let bar = bar(in: wv) ?? {
+            let b = FindBar(web: wv)
+            wv.addSubview(b)
+            NSLayoutConstraint.activate([b.topAnchor.constraint(equalTo: wv.topAnchor, constant: 8),
+                                         b.trailingAnchor.constraint(equalTo: wv.trailingAnchor, constant: -12)])
+            return b
+        }()
+        wv.window?.makeFirstResponder(bar.field)
+        bar.field.currentEditor()?.selectAll(nil)
+    }
+
+    init(web: WKWebView) {
+        self.web = web
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        material = .popover; blendingMode = .withinWindow; state = .active
+        wantsLayer = true; layer?.cornerRadius = 8; layer?.borderWidth = 0.5
+        layer?.borderColor = NSColor.separatorColor.cgColor
+        field.placeholderString = "Find in page"; field.delegate = self; field.sendsSearchStringImmediately = true
+        status.textColor = .secondaryLabelColor; status.font = .systemFont(ofSize: 11)
+        func button(_ symbol: String, _ tip: String, _ sel: Selector) -> NSButton {
+            let b = NSButton(image: NSImage(systemSymbolName: symbol, accessibilityDescription: tip)!, target: self, action: sel)
+            b.bezelStyle = .inline; b.isBordered = false; b.toolTip = tip; return b
+        }
+        let stack = NSStackView(views: [field, status, button("chevron.up", "Previous (⇧⌘G)", #selector(prev)),
+                                        button("chevron.down", "Next (⌘G)", #selector(next)),
+                                        button("xmark", "Close (Esc)", #selector(close))])
+        stack.spacing = 6; stack.edgeInsets = NSEdgeInsets(top: 6, left: 8, bottom: 6, right: 8)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo: leadingAnchor), stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+                                     stack.topAnchor.constraint(equalTo: topAnchor), stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+                                     field.widthAnchor.constraint(equalToConstant: 220)])
+    }
+    required init?(coder: NSCoder) { nil }
+
+    @objc func next() { search(backwards: false) }
+    @objc func prev() { search(backwards: true) }
+    @objc func close() {
+        guard let wv = web else { return }
+        removeFromSuperview()
+        wv.window?.makeFirstResponder(wv)
+    }
+
+    func search(backwards: Bool, fromTop: Bool = false) {
+        guard let wv = web else { return }
+        let text = field.stringValue
+        if text.isEmpty { status.stringValue = ""; return }
+        let go = {
+            let c = WKFindConfiguration(); c.backwards = backwards; c.wraps = true; c.caseSensitive = false
+            wv.find(text, configuration: c) { [weak self] r in self?.status.stringValue = r.matchFound ? "" : "Not found" }
+        }
+        // Typing finds from the top of the page; Return / ⌘G go on from the current match.
+        if fromTop { wv.evaluateJavaScript("window.getSelection && window.getSelection().removeAllRanges()") { _, _ in go() } }
+        else { go() }
+    }
+
+    func controlTextDidChange(_ n: Notification) { search(backwards: false, fromTop: true) }
+    func control(_ c: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
+        if sel == #selector(NSResponder.insertNewline(_:)) {
+            search(backwards: NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false); return true
+        }
+        if sel == #selector(NSResponder.cancelOperation(_:)) { close(); return true }
+        return false
     }
 }
 
