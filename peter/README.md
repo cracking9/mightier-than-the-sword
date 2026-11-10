@@ -24,8 +24,10 @@ the designers' `main` cleanly.
   Update, settings, Requests and health. Every ⚙ action has its endpoint (`GET /api`).
 - **Save export/import:** the page backs up every changed save to the Mac by itself, and ⚙ → Saved games
   restores any copy or opens a save file. The game's own "Download/Load private save" buttons still work too.
-- **Offline:** the service worker keeps the last version, so the iPad plays on while the Mac sleeps; backups
-  catch up when the Mac is back.
+- **Offline:** on install, `sw.js` stores every file of the version (list from `offline_files()` in server.py,
+  injected as `__PRECACHE__`), so after one visit the iPad plays with no network at all; online it is network first,
+  falling back to the stored copy after 3 s. The ⚙ menu says "Ready to play offline on this device". Saves stay in the
+  iPad's storage; backups catch up when the Mac is back. Test: headless Chrome via Playwright with `context.setOffline(true)`.
 - **Who may call:** over the tailnet only Peter's login (`Tailscale-User-Login`, set by `tailscale serve`) may
   read `/api*` or write; `GET /api/whoami` says who the server sees. Calls from the Mac itself are always allowed.
 - **Backups:** a ring of 30 slots per device and save key; a change within 2 minutes overwrites the newest slot.
