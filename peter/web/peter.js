@@ -190,6 +190,7 @@
       u.behind === 0 ? ' · up to date' : '';
     $('#pm-version').textContent = b ? `Built ${fmt(b.built_at)} (${b.commit})${behind}` : 'Building…';
     const btn = $('#pm-update');
+    btn.style.visibility = '';
     btn.innerHTML = running ? (j.stop ? 'Stopping…' : 'Stop updating') : 'Update <kbd>↵</kbd>';
     btn.classList.toggle('primary', !running);
     $('#pm-step').textContent = running ? j.step : (j && j.state === 'done' && j.note) || '';
@@ -201,7 +202,10 @@
     if (!running && poll) { clearInterval(poll); poll = null; }
   };
   const refresh = async () => {
-    try { status = await api('/api/status'); renderStatus(); } catch { $('#pm-version').textContent = 'The Mac is not answering.'; }
+    try { status = await api('/api/status'); renderStatus(); } catch {
+      $('#pm-version').textContent = 'The Mac is not answering.';
+      $('#pm-update').style.visibility = 'hidden';            // nothing to update from: hide it, keep its place
+    }
   };
   const renderSaves = async () => {
     const ul = $('#pm-saves');
