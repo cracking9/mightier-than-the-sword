@@ -139,6 +139,19 @@ def page_hash():
     return h.hexdigest()[:16]
 
 
+def offline_files():
+    """Every URL the page needs, for the service worker to store on install (iPad offline play, 9 Nov 2026)."""
+    files = ["/", f"/peter/peter.js?v={page_hash()}", "/peter/peter.css", "/manifest.webmanifest",
+             "/apple-touch-icon.png"]
+    files += [f"/peter/icons/{f.name}" for f in sorted((PETER / "web/icons").glob("*.png"))]
+    files += [f"/_kit/{f.name}" for f in sorted(kit_live.WEB.iterdir()) if f.suffix in (".js", ".css")]
+    d = build_dir()
+    if d:
+        files += ["/" + f.relative_to(d).as_posix() for f in sorted(d.rglob("*"))
+                  if f.is_file() and f.name != "index.html" and not f.name.startswith(".")]
+    return files
+
+
 def light_status():
     """The purple light's answer: LIGHT.status() with our page_hash, plus a line for a new game build."""
     s = LIGHT.status()
@@ -644,7 +657,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/manifest.webmanifest":
             return self._file(PETER / "web/manifest.webmanifest")
         if p == "/sw.js":
-            return self._send(200, (PETER / "web/sw.js").read_text().replace("__VERSION__", page_hash()),
+            sw = (PETER / "web/sw.js").read_text().replace("__PRECACHE__", json.dumps(offline_files()))
+            return self._send(200, sw.replace("__VERSION__", page_hash()),
                               "application/javascript; charset=utf-8",
                               {"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
         if p == "/apple-touch-icon.png" or p == "/favicon.ico":

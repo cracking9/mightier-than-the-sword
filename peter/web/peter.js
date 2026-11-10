@@ -157,6 +157,7 @@
   menu.innerHTML = `
     <h3>Version</h3>
     <div class="muted" id="pm-version">…</div>
+    <div class="muted" id="pm-offline"></div>
     <div class="row"><button type="button" class="primary" id="pm-update">Update <kbd>↵</kbd></button>
       <span class="muted" id="pm-step"></span></div>
     <div class="error" id="pm-update-error" hidden></div>
@@ -212,8 +213,18 @@
     } catch { ul.innerHTML = '<li class="muted">The Mac is not answering.</li>'; }
   };
 
+  // Is this version stored for play with no network? (sw.js stores every file of a version on install.)
+  const PETER_JS = document.currentScript?.src || [...document.scripts].find((s) => /\/peter\/peter\.js/.test(s.src))?.src || '';
+  const offlineReady = async () => {
+    if (!('serviceWorker' in navigator) || !window.caches) return 'Offline play: not available in this browser.';
+    try {
+      const ok = (await caches.match('/', { ignoreSearch: true })) && PETER_JS && (await caches.match(PETER_JS));
+      return ok ? 'Ready to play offline on this device.' : 'Not ready for offline yet: keep it open a few seconds while the Mac answers.';
+    } catch { return 'Offline play: couldn\'t check.'; }
+  };
   const openMenu = () => {
     menu.hidden = false; usage('settings:open');
+    offlineReady().then((t) => { $('#pm-offline').textContent = t; });
     refresh(); renderSaves();
     api('/api/update/check').then((u) => { if (status) { status.update = u; renderStatus(); } }).catch(() => {});
   };
