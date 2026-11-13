@@ -1,4 +1,4 @@
-name,quantity,genre,condition,ongoing,instant,power
+"name","quantity","genre","condition","ongoing","instant","power"
 "A Port of Call","1","Voyages","End your move on a page with one of your inklings on each adjacent page (minimum 2).","Minimum hand size +1.","Gain 3 ink.","1"
 "In the Ship’s Wake","1","Voyages","Place an Inkling on a page adjacent to one of your other Inklings, then discard a Twist.","+1 move.","Draw 3 cards.","1"
 "Walk the Planks","1","Voyages","Place an inkling, then discard exactly one of you inklings from two adjacent books.","When you place on last space, gain 2 ink.","Gain 4 ink.","1"

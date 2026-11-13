@@ -1,4 +1,4 @@
-name,quantity,genre,cost,effect
+"name","quantity","genre","cost","effect"
 "A Favorable Wind","3","Voyages","1","Gain 3 ink."
 "Ships in Company","3","Voyages","2","+2 power, or +4 if you have 2 or more Inklings on an adjacent book."
 "Charted Passage","3","Voyages","3","+3 power, or +7 if you have Inklings on 2 adjacent books."

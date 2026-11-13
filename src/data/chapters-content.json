@@ -2,6 +2,20 @@
   "source": "https://docs.google.com/spreadsheets/d/1BTtI27_6SqO6YJhufK1WaawX9lgafQbZwg-X9Dz1pJY/edit",
   "books": [
     {
+      "name": "Journey to the Center of the Earth",
+      "quantity": 1,
+      "genre": "Voyages",
+      "category": "combat",
+      "effect": "Overflow Inklings have +1 power.",
+      "spaces": [
+        "[2 ink] + [1 cards]",
+        "[2 overflow inklings]",
+        "[1 ink] + [1 overflow inklings]",
+        "[1 ink]",
+        "place book"
+      ]
+    },
+    {
       "name": "20,000 Leagues Under the Sea",
       "quantity": 1,
       "genre": "Voyages",
@@ -27,16 +41,15 @@
       ]
     },
     {
-      "name": "Journey to the Center of the Earth",
+      "name": "The Iliad",
       "quantity": 1,
-      "genre": "Voyages",
+      "genre": "Epics",
       "category": "combat",
-      "effect": "Overflow Inklings have +1 power.",
+      "effect": "Each character here has +1 power.",
       "spaces": [
-        "[2 ink] + [1 cards]",
         "[2 overflow inklings]",
         "[1 ink] + [1 overflow inklings]",
-        "[1 ink]",
+        "[1 ink] + [1 cards]",
         "place book"
       ]
     },
@@ -51,19 +64,6 @@
         "[2 ink]",
         "[1 overflow inklings]",
         "[1 ink] + [special ◇]",
-        "place book"
-      ]
-    },
-    {
-      "name": "The Iliad",
-      "quantity": 1,
-      "genre": "Epics",
-      "category": "combat",
-      "effect": "Each character here has +1 power.",
-      "spaces": [
-        "[2 overflow inklings]",
-        "[1 ink] + [1 overflow inklings]",
-        "[1 ink] + [1 cards]",
         "place book"
       ]
     },
@@ -127,7 +127,7 @@
       "cost": null,
       "type": "ongoing",
       "abilityName": "Silent Running",
-      "ability": "∞ When Nemo finishes a normal move, you may move any overflow Inklings from the book he started at to the book he ended.",
+      "ability": "∞ You may carry any number of your backstory inklings when you move",
       "genre": "Voyages"
     },
     {
@@ -137,7 +137,7 @@
       "cost": 2,
       "type": "ink",
       "abilityName": "Around the World",
-      "ability": "Move to a page on a book where you have no Inklings, place an Inkling on an empty page space, and resolve the space twice.",
+      "ability": "Move to any page where you have no inklings, place an inkling, and resolve its space twice.",
       "genre": "Voyages"
     },
     {
@@ -156,8 +156,8 @@
       "power": 2,
       "cost": null,
       "type": "ongoing",
-      "abilityName": "Wrath of Achilles",
-      "ability": "⚔ +2 power if an enemy character is here.",
+      "abilityName": "Wrath",
+      "ability": "⚔ +2 power if an enemy character is on this page.",
       "genre": "Epics"
     },
     {
@@ -167,7 +167,7 @@
       "cost": 2,
       "type": "ink",
       "abilityName": "Trial of a Hero",
-      "ability": "If at least 2 players have Inklings on the book where Odysseus is, start a conflict there.",
+      "ability": "If at least 2 players have Inklings on this page, start a conflict here.",
       "genre": "Epics"
     },
     {
@@ -177,7 +177,7 @@
       "cost": null,
       "type": "ongoing",
       "abilityName": "Flight from Troy",
-      "ability": "⚔ After a conflict where Aeneas is present, move him to an adjacent book and add 2 overflow Inklings.",
+      "ability": "⚔ After being in a conflict, move to an adjacent page and add 2 backstory inklings.",
       "genre": "Epics"
     },
     {
@@ -187,27 +187,27 @@
       "cost": 1,
       "type": "ink",
       "abilityName": "Night Stalker",
-      "ability": "If Dracula's page has only one inkling, erase it, then place yours there (ignore reward). Then take a normal turn.",
+      "ability": "If this page has only one inkling, replace it with one of yours, then take a normal turn.",
       "genre": "Gothic Horror"
     },
     {
       "quantity": 1,
       "name": "Frankenstein’s Creature",
-      "power": 0,
+      "power": 1,
       "cost": 1,
       "type": "ink",
       "abilityName": "Unthinking",
-      "ability": "If you have an Inkling on the same page as Frankenstein's Monster, it gains +4 power.",
+      "ability": "∞ Inklings on the same page as you are moved to backstory whenever they would be erased or replaced.",
       "genre": "Gothic Horror"
     },
     {
       "quantity": 1,
       "name": "Dr. Jekyll / Mr. Hyde",
       "power": 1,
-      "cost": null,
+      "cost": 2,
       "type": "ongoing",
       "abilityName": "Unleash Hyde",
-      "ability": "(Flip a coin and place it here. If you would play a Twist card, you may instead flip the coin.)\nHeads: +3 power.\nTails: +1 movement.",
+      "ability": "Flip a coin.\nH: Move to any book and replace 1 inkling there with one of yours.\nT: Move 1, then place 3 backstory inklings there.",
       "genre": "Gothic Horror"
     }
   ],
@@ -331,33 +331,13 @@
     },
     {
       "quantity": 1,
-      "name": "Well Read",
-      "effect": "When you draw any number of cards, draw 1 more."
-    },
-    {
-      "quantity": 1,
-      "name": "Deep Inkwell",
-      "effect": "Whenever you gain ink, gain 2 more."
-    },
-    {
-      "quantity": 1,
-      "name": "Effortless Twists",
-      "effect": "Each of your Twists costs -1 ink."
-    },
-    {
-      "quantity": 1,
-      "name": "Hidden Strength",
-      "effect": "When played during a conflict, your Subplots give +2 power."
-    },
-    {
-      "quantity": 3,
-      "name": "An Unlikely Companion",
-      "effect": "Gain a new character from the deck."
-    },
-    {
-      "quantity": 1,
       "name": "Strength in the Margins",
       "effect": "Each of your overflow Inklings has +2 power."
+    },
+    {
+      "quantity": 1,
+      "name": "Well Read",
+      "effect": "When you draw any number of cards, draw 1 more."
     },
     {
       "quantity": 1,
@@ -366,8 +346,18 @@
     },
     {
       "quantity": 1,
+      "name": "Deep Inkwell",
+      "effect": "Whenever you gain ink, gain 2 more."
+    },
+    {
+      "quantity": 1,
       "name": "Double Take",
       "effect": "During conflict, each inkling allows you to play 2 cards."
+    },
+    {
+      "quantity": 1,
+      "name": "Effortless Twists",
+      "effect": "Each of your Twists costs -1 ink."
     },
     {
       "quantity": 1,
@@ -376,8 +366,18 @@
     },
     {
       "quantity": 1,
+      "name": "Hidden Strength",
+      "effect": "When played during a conflict, your Subplots give +2 power."
+    },
+    {
+      "quantity": 1,
       "name": "Make Room",
       "effect": "When placing an inkling onto a page space, you may first move an opponent's inkling from that space to the overflow."
+    },
+    {
+      "quantity": 3,
+      "name": "An Unlikely Companion",
+      "effect": "Gain a new character from the deck."
     },
     {
       "quantity": 1,
