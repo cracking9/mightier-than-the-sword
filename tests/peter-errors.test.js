@@ -7,7 +7,7 @@ const source = readFileSync(new URL('../peter/web/peter.js', import.meta.url), '
 function wrapper(fetch) {
   const elements = new Map();
   const element = () => ({
-    hidden: false, textContent: '', dataset: {}, value: '', children: [], listeners: {},
+    hidden: false, style: {}, textContent: '', dataset: {}, value: '', children: [], listeners: {},
     classList: { contains: () => false, add() {}, remove() {}, toggle() {} },
     setAttribute() {}, addEventListener(name, fn) { this.listeners[name] = fn; },
     append() {}, prepend() {}, replaceChildren(...children) { this.children = children; },
@@ -28,7 +28,7 @@ function wrapper(fetch) {
     addEventListener() {},
   };
   runInNewContext(source, {
-    document, URL, navigator: { userAgent: 'test', maxTouchPoints: 0 },
+    window: {}, document, URL, navigator: { userAgent: 'test', maxTouchPoints: 0 },
     location: { pathname: '/', hash: '' }, localStorage, sessionStorage: storage(), fetch,
     addEventListener: (name, fn) => { events[name] = fn; },
     setInterval: (fn, ms) => { intervals.push({ fn, ms }); }, setTimeout() {}, clearTimeout() {}, clearInterval() {},

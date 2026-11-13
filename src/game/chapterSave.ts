@@ -1,6 +1,7 @@
 // peter-app: what Undo may keep, and how a save is written and checked before it is loaded.
 import source from '../data/content.json';
-import { actingPlayer, assertChapterState, type State } from './chapters';
+import catalog from '../data/chapters-content.json';
+import { actingPlayer, assertChapterState, edition, type State } from './chapters';
 
 export const UNDO_LIMIT = 10;
 
@@ -10,7 +11,7 @@ function fnv1a(text: string) {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, '0');
 }
-export const CONTENT_HASH = fnv1a(JSON.stringify(source));
+export const CONTENT_HASH = fnv1a(JSON.stringify([source, catalog]));
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -47,7 +48,7 @@ export function serializeSave(game: State, history: State[]) {
 function checkShape(g: any) {
   const isArr = Array.isArray;
   if (!g || typeof g !== 'object') throw Error('The save has no game in it.');
-  if (g.edition !== 'chapters-1') throw Error('This save belongs to another rules edition.');
+  if (g.edition !== edition) throw Error('This save belongs to another rules edition.');
   if (
     !isArr(g.players) ||
     g.players.length < 2 ||

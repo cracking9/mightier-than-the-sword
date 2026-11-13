@@ -10,4 +10,4 @@ Book IDs remain their catalog IDs and page IDs are book ID times two plus side. 
 
 Normal routes finalize explicitly before arrival effects. Placement and conflict events snapshot eligible Subplots. Ongoing rewards are stored as design IDs; immediate/played cards go to the shared discard. Same-named ongoing rewards do not duplicate.
 
-Chapter saves use the chapters-1 edition and complete private state plus undo history. Legacy saves are rejected. No print regeneration is part of this edition.
+Chapter saves use the chapters-sheet-1 edition and complete private state plus undo history. Legacy saves are rejected. No print regeneration is part of this edition.

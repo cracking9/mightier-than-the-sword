@@ -79,7 +79,7 @@ describe('saves', () => {
     expect(() => parseSave(text)).toThrow(/designers changed the cards/);
   });
   it('from before content hashes still load when they check out', () => {
-    expect(parseSave(JSON.stringify({ game: game() })).game.edition).toBe('chapters-1');
+    expect(parseSave(JSON.stringify({ game: game() })).game.edition).toBe('chapters-sheet-1');
   });
   it('that are damaged or foreign are refused', () => {
     expect(() => parseSave('not json')).toThrow(/not a saved game/);

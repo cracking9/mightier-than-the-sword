@@ -142,7 +142,7 @@
 
   const putSave = (data, how) => {
     if (window.mttsCheckSave) window.mttsCheckSave(data);     // the game's own check: shape, cards, rules
-    else if (JSON.parse(data)?.game?.edition !== 'chapters-1') throw new Error('This is not a save from this edition of the game.');
+    else if (JSON.parse(data)?.game?.edition !== 'chapters-sheet-1') throw new Error('This is not a save from this edition of the game.');
     localStorage.setItem('mtts-chapters-1', data);
     sessionStorage.setItem('peter-after-reload', `${how}. Tap “Load local story” to carry on.`);
     location.reload();
