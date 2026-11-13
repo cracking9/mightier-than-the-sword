@@ -45,7 +45,7 @@
       "quantity": 1,
       "genre": "Epics",
       "category": "combat",
-      "effect": "Each character here has +1 power.",
+      "effect": "Each character here has +2 power.",
       "spaces": [
         "[2 overflow inklings]",
         "[1 ink] + [1 overflow inklings]",
