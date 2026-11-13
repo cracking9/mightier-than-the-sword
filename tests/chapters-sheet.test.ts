@@ -20,7 +20,7 @@ it.each([2, 3, 4, 5])('finishes seeded games with %s seats using only legal play
     }
     expect(game.winner, 'seed ' + seed).not.toBeNull();
   }
-});
+}, 30_000); // peter-app: these play whole games and sat right at the 5 s default
 
 it('grants both rewards from the first page space before continuing', () => {
   let game = newGame(['A', 'B'], 42);
