@@ -9,6 +9,8 @@ Tailscale-User-Login header naming Peter (serve adds it and drops any copy the c
 devices can't read the saves; calls made on the Mac itself need nothing. Run by the launch agent blue.beard.mightier-than-the-sword:
     python3.13 -I -u peter/server.py
 """
+import base64
+import gzip
 import hashlib
 import json
 import mimetypes
@@ -202,6 +204,14 @@ def touch_usage(name, by="peter"):
         if by != "peter":
             e[f"by_{by}"] = e.get(f"by_{by}", 0) + 1
         write_json(STATE / "usage.json", u)
+        try:    # every press in order, for AW's button review (names only; m=1 inside the gear menu)
+            rec = {"t": now(), "e": name}
+            if name.startswith("settings:"):
+                rec["m"] = 1
+            with open(STATE / "usage-sequence.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
 
 
 # ---------- save backups ----------
@@ -433,15 +443,42 @@ def check_update(fresh=False):
 
 # ---------- requests ----------
 
-def add_request(text, page=""):
+PICTURES_DIR = Path.home() / "Second Brain/.inbox/request-pictures"
+
+
+def save_pictures(rid, pictures, base=None):
+    """Request pictures (ranch-kit LIVE-KIT): [{name, type, data base64}], at most 4, each up to 8 MB."""
+    base = base or PICTURES_DIR
+    paths = []
+    for i, pic in enumerate((pictures or [])[:4]):
+        raw = base64.b64decode(str(pic.get("data", "")).split(",")[-1], validate=False)
+        if not raw or len(raw) > 8 * 1024 * 1024:
+            raise ValueError("a picture is empty or over 8 MB")
+        ext = {"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp"}.get(str(pic.get("type")), ".png")
+        stem = re.sub(r"[^\w.-]", "_", Path(str(pic.get("name") or "picture")).stem)[:40] or "picture"
+        d = base / rid
+        d.mkdir(parents=True, exist_ok=True)
+        f = d / f"{i + 1}-{stem}{ext}"
+        f.write_bytes(raw)
+        paths.append(str(f))
+    return paths
+
+
+def add_request(text, page="", pictures=None):
     text = (text or "").strip()
-    if not text:
+    if not text and not pictures:
         raise ValueError("write the request first")
     rid = "r_" + uuid.uuid4().hex[:10]
+    paths = save_pictures(rid, pictures)
+    if paths:
+        text = (text or "(picture only)") + "\n\nPictures:\n" + "\n".join(paths)
+    rec = {"id": rid, "time": now(), "event": "request", "text": text[:4000],
+           "page": str(page)[:200], "to": f"{APP} app", "app": APP}
+    if paths:
+        rec["pictures"] = paths
     REQUESTS.parent.mkdir(parents=True, exist_ok=True)
     with open(REQUESTS, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"id": rid, "time": now(), "event": "request", "text": text[:4000],
-                            "page": str(page)[:200], "to": f"{APP} app", "app": APP}, ensure_ascii=False) + "\n")
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return rid
 
 
@@ -545,11 +582,28 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False, indent=1)
         if isinstance(body, str):
             body = body.encode()
+        extra = dict(extra or {})
+        gz = (len(body) > 1024 and code == 200 and (ctype.startswith("text/") or "json" in ctype or "javascript" in ctype
+                                                    or "svg" in ctype)
+              and "gzip" in self.headers.get("Accept-Encoding", ""))
+        if gz:
+            body = gzip.compress(body, 6, mtime=0)
+            extra["Content-Encoding"] = "gzip"
+        extra["Vary"] = "Accept-Encoding"
+        if code == 200 and "no-store" not in extra.get("Cache-Control", "") and not ctype.startswith("application/json"):
+            etag = '"' + hashlib.sha1(body).hexdigest()[:20] + '"'
+            extra["ETag"] = etag
+            if self.headers.get("If-None-Match") == etag:
+                self.send_response(304)
+                for k, v in extra.items():
+                    self.send_header(k, v)
+                self.end_headers()
+                return
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
-        for k, v in (extra or {}).items():
+        for k, v in extra.items():
             self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
@@ -579,7 +633,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 6_000_000:
+        if n > 45_000_000:
             raise ValueError("request too big")
         raw = self.rfile.read(n) if n else b"{}"
         if "json" not in (self.headers.get("Content-Type") or ""):
@@ -721,7 +775,7 @@ class Handler(BaseHTTPRequestHandler):
             if verb == "POST" and p == "/api/errors/report":
                 return self._send(200, report_error(data.get("message"), data.get("details"), by))
             if verb == "POST" and p == "/api/requests":
-                rid = add_request(data.get("text"), data.get("page", ""))
+                rid = add_request(data.get("text"), data.get("page", ""), data.get("pictures"))
                 touch_usage("settings:request a change", by)
                 return self._send(200, {"id": rid})
         except ValueError as e:

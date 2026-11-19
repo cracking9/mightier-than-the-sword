@@ -109,3 +109,20 @@ class ErrorReports(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RequestPictures(unittest.TestCase):
+    def test_picture_only_request_is_filed(self):
+        import base64
+        srv = load()
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            srv.REQUESTS, srv.PICTURES_DIR = d / "requests.jsonl", d / "pics"
+            png = base64.b64encode(b"\x89PNG-test").decode()
+            rid = srv.add_request("", "start", [{"name": "a.png", "type": "image/png", "data": png}])
+            rec = json.loads(srv.REQUESTS.read_text().splitlines()[0])
+            self.assertEqual(rec["id"], rid)
+            self.assertEqual(len(rec["pictures"]), 1)
+            self.assertTrue(Path(rec["pictures"][0]).exists())
+            with self.assertRaises(ValueError):
+                srv.add_request("", "start", [])

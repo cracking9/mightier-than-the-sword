@@ -113,7 +113,7 @@
     el.dataset.hint = 'Tap to send to MS'; el._details = details(err);
   };
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && errors.length && (!menu || menu.hidden)) closeError(errors[errors.length - 1]);
+    if (e.key === 'Escape' && errors.length && (!menu || menu.hidden)) { e.preventDefault(); closeError(errors[errors.length - 1]); }
   });
   addEventListener('online', flushQueue);
   setInterval(flushQueue, 60000);
@@ -170,7 +170,7 @@
     <h3>Mac</h3>
     <label class="toggle"><input type="checkbox" id="pm-alttab"> Hide from Alt-Tab</label>
     <h3>Request a change</h3>
-    <textarea id="pm-request" placeholder="What should change? Enter sends."></textarea>
+    <textarea id="pm-request" data-ranch-drop-images placeholder="What should change? Enter sends. Paste or drop pictures."></textarea>
     <div class="row"><button type="button" id="pm-send">Send</button><span class="muted" id="pm-sent"></span></div>
     <div class="error" id="pm-send-error" hidden></div>`;
   document.body.append(gear, menu, toast, errBox);
@@ -238,7 +238,7 @@
   });
   document.addEventListener('keydown', (e) => {
     if (menu.hidden) return;
-    if (e.key === 'Escape') closeMenu();
+    if (e.key === 'Escape') { e.preventDefault(); closeMenu(); }
     // Enter does the default (green) action, Update, unless focus is in the request box or on another control (AW UI rule, 27 Oct 2026).
     const t = document.activeElement;
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !(t && t.matches('textarea, input, button, select, a'))) {
@@ -283,10 +283,11 @@
   });
   const send = async () => {
     const box = $('#pm-request');
-    if (!box.value.trim()) return;
+    const pics = box.ranchDropImages ? await box.ranchDropImages.payload() : [];
+    if (!box.value.trim() && !pics.length) return;
     try {
-      await api('/api/requests', { text: box.value, page: document.title });
-      box.value = ''; $('#pm-send-error').hidden = true; closeMenu(); say('Sent to the Mightier than the Sword chat.');
+      await api('/api/requests', { text: box.value, page: document.title, pictures: pics });
+      box.value = ''; if (box.ranchDropImages) box.ranchDropImages.clear(); $('#pm-send-error').hidden = true; closeMenu(); say('Sent to the Mightier than the Sword chat.');
     } catch (err) { inlineError($('#pm-send-error'), `Request not sent: ${err.message}`, err); }
   };
   $('#pm-send').addEventListener('click', send);
