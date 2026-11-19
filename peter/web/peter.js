@@ -151,7 +151,7 @@
   // ---------- ⚙ and its menu ----------
   const gear = document.createElement('button');
   gear.id = 'peter-gear'; gear.type = 'button'; gear.title = 'Settings'; gear.setAttribute('aria-label', 'Settings');
-  gear.textContent = '⚙';
+  gear.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8l1.6 2.4 2.8-.8.6 2.9 2.8.8-.8 2.8L21.2 12l-2.4 1.6.8 2.8-2.8.8-.6 2.9-2.8-.8L12 21.2l-1.6-2.4-2.8.8-.6-2.9-2.8-.8.8-2.8L2.8 12l2.4-1.6-.8-2.8 2.8-.8.6-2.9 2.8.8L12 2.8z"/></svg>';
   const menu = document.createElement('div');
   menu.id = 'peter-menu'; menu.hidden = true; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Settings');
   menu.innerHTML = `

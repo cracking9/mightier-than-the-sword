@@ -23,7 +23,7 @@ plistlib.dump({'CFBundleName': name, 'CFBundleDisplayName': name, 'CFBundleIdent
                'CFBundleVersion': '1', 'CFBundleShortVersionString': '1.0', 'LSMinimumSystemVersion': '13.0',
                'NSHighResolutionCapable': True, 'NSAppTransportSecurity': {'NSAllowsLocalNetworking': True},
                'CFBundleURLTypes': [{'CFBundleURLName': f'{name} window', 'CFBundleURLSchemes': ['mightier-window']}],
-               'WAName': name, 'WAScheme': 'mightier-window', 'WAPort': '42200', 'WAHealth': 'api/health'}, open(out, 'wb'))
+               'WAName': name, 'WAScheme': 'mightier-window', 'WAPort': '42200', 'WAHealth': 'api/health', 'WAGlass': '1'}, open(out, 'wb'))
 PY
 codesign --force --sign "$SIGN" --identifier "$ID" "$A"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$A"

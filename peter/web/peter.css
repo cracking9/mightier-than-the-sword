@@ -1,4 +1,47 @@
-/* Peter's wrapper: ⚙ Settings, toasts, iPad touch tweaks. The game's own CSS is untouched upstream code. */
+/* Peter's wrapper: Glasshouse house look (nu-023, 18 Nov 2026), ⚙ Settings, toasts, iPad touch tweaks.
+   The game's own CSS stays untouched upstream code; this file, loaded after it, restyles the chrome only
+   (setup page, toolbar, settings popover, toasts, edge-panel frames). The table, cards, seats and artwork keep their own colours.
+   Tokens are a subset of ~/Projects/ranch-kit/glasshouse/tokens.css. */
+:root {
+  color-scheme: light dark;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif;
+  --font-round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif;
+  --r-xs: 5px; --r-s: 7px; --r-m: 10px; --r-l: 14px; --r-xl: 18px; --r-pill: 999px;
+  --h-control: 28px; --h-toolbar: 52px; --hw: 1px;
+  --ease: cubic-bezier(.2, .8, .2, 1); --fast: 120ms; --med: 200ms; --slow: 320ms;
+  --win: light-dark(#ffffff, #1d1f25);
+  --canvas: light-dark(#f3f4f7, #16181d);
+  --raised: light-dark(#ffffff, #272a32);
+  --raised-2: light-dark(#fafbfc, #2d3039);
+  --bar: light-dark(rgba(255,255,255,.78), rgba(29,31,37,.78));
+  --ink: light-dark(#1b1d22, #eef0f4);
+  --ink-2: light-dark(rgba(27,29,34,.64), rgba(238,240,244,.66));
+  --ink-3: light-dark(rgba(27,29,34,.44), rgba(238,240,244,.42));
+  --ink-4: light-dark(rgba(27,29,34,.26), rgba(238,240,244,.24));
+  --hair: light-dark(rgba(20,28,45,.10), rgba(255,255,255,.09));
+  --hair-2: light-dark(rgba(20,28,45,.16), rgba(255,255,255,.15));
+  --fill-1: light-dark(rgba(20,28,45,.045), rgba(255,255,255,.055));
+  --fill-2: light-dark(rgba(20,28,45,.08), rgba(255,255,255,.095));
+  --rim: light-dark(rgba(255,255,255,.9), rgba(255,255,255,.07));
+  /* the app's own colour: the game's teal-green (Mightier icon palette: parchment cream + crimson) */
+  --app-tint: light-dark(#a3262e, #ee8a8f);
+  --tint: var(--app-tint);
+  --tint-fill: color-mix(in srgb, var(--tint) 13%, transparent);
+  --tint-ring: color-mix(in srgb, var(--tint) 45%, transparent);
+  --go: light-dark(#1f8a59, #3fb97f);
+  --go-top: light-dark(#32a871, #2f9f6b); --go-bottom: light-dark(#1c8756, #1f7d52); --go-edge: light-dark(#156b43, #17603f);
+  --danger: light-dark(#d33b36, #ff7b72);
+  --danger-fill: color-mix(in srgb, var(--danger) 11%, transparent);
+  --sh-c1: light-dark(rgba(20,28,45,.06), rgba(0,0,0,.30));
+  --sh-c2: light-dark(rgba(20,28,45,.10), rgba(0,0,0,.42));
+  --sh-c3: light-dark(rgba(20,28,45,.22), rgba(0,0,0,.60));
+  --sh-2: 0 0 0 var(--hw) var(--hair), 0 1px 2px var(--sh-c1), 0 6px 18px -6px var(--sh-c2);
+  --sh-3: 0 0 0 var(--hw) var(--hair-2), 0 4px 10px var(--sh-c1), 0 22px 54px -12px var(--sh-c3);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (min-resolution: 2dppx) { :root { --hw: .5px; } }
+
 [hidden] { display: none !important; }
 .peter-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -8,57 +51,151 @@ button, [role="button"], select { touch-action: manipulation; }
 @media (pointer: coarse) {
   #root button { min-height: 44px; }
 }
+:focus-visible:not([tabindex="-1"]) { outline: none !important; box-shadow: 0 0 0 3px var(--tint-ring) !important; }
 
-#peter-gear {
-  position: fixed; z-index: 1000;
-  right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + var(--kb) + env(safe-area-inset-bottom));
-  width: 44px; height: 44px; border-radius: 50%;
-  border: 1.5px solid #8c2b2b; background: #fbf6ea; color: #8c2b2b;
-  font: 22px/1 -apple-system, system-ui, sans-serif; cursor: pointer;
-  box-shadow: 0 2px 8px #3a2a1a33; opacity: .82;
+/* ---------- setup page: the game's setup screen wears the glass look; the table (tableMode) keeps its own dark artwork ---------- */
+body:not(:has(.tableMode)) { background: var(--canvas); font-family: var(--font-ui); }
+.chapterApp:not(.tableMode) {
+  max-width: none; padding: 0; min-height: 100vh; background: var(--canvas); color: var(--ink);
+  font: 400 13px/1.45 var(--font-ui); letter-spacing: -.003em; -webkit-font-smoothing: antialiased;
 }
-#peter-gear:hover, #peter-gear:focus-visible { opacity: 1; }
-/* The purple update light (ranch-kit code-light): top right, clear of the game; the list it opens drops below it. */
+/* the unified 52px glass toolbar: title, tagline, caption on one line */
+.chapterApp:not(.tableMode) > header {
+  position: sticky; top: 0; z-index: 5; height: var(--h-toolbar); padding: 0 96px 0 var(--s4, 16px); border: 0;
+  display: flex; align-items: center; gap: 10px; overflow: hidden; white-space: nowrap;
+  background: var(--bar); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: 0 var(--hw) 0 var(--hair);
+}
+.rk-glass-shell .chapterApp:not(.tableMode) > header { padding-left: 86px; }   /* the real traffic lights sit on the toolbar in the window app (WAGlass=1) */
+.chapterApp:not(.tableMode) > header::before {
+  content: ""; flex: none; width: 28px; height: 28px; border-radius: 8px; margin-right: 2px;
+  background: url(/peter/icons/icon-192.png) center / cover, linear-gradient(155deg, #c8454c, #8c2b2b);
+  box-shadow: inset 0 0 0 var(--hw) rgba(0,0,0,.14), 0 1px 2px var(--sh-c2);
+}
+.chapterApp:not(.tableMode) > header h1 { font: 700 15px/1 var(--font-ui); letter-spacing: -.014em; margin: 0; }
+.chapterApp:not(.tableMode) > header p { margin: 0; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+.chapterApp:not(.tableMode) > header span { font-size: 11px; color: var(--ink-3); margin-left: auto; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.chapterApp:not(.tableMode) > section {
+  max-width: 720px; margin: 28px auto; padding: 22px 24px 20px; border: 0; border-radius: var(--r-l);
+  background: var(--raised); box-shadow: var(--sh-2), inset 0 1px 0 var(--rim); width: calc(100% - 32px);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: end;
+}
+.chapterApp:not(.tableMode) > section > * { min-width: 0; }
+.chapterApp:not(.tableMode) > section > label { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.chapterApp:not(.tableMode) > section > h2 { grid-column: 1 / -1; font: 700 22px/1.2 var(--font-ui); letter-spacing: -.02em; margin: 0 0 6px; }
+.chapterApp:not(.tableMode) > section > label { display: grid; gap: 5px; margin: 8px 0; font-size: 12px; color: var(--ink-2); font-weight: 500; }
+.chapterApp:not(.tableMode) > section > button { justify-self: start; }
+.chapterApp:not(.tableMode) > section > button:nth-last-of-type(2) { grid-column: 1; }
+.chapterApp:not(.tableMode) > [role="alert"] {
+  max-width: 720px; margin: 16px auto 0; padding: 7px 10px; border-radius: var(--r-m); background: var(--danger-fill); color: var(--ink); font-size: 12px;
+  box-shadow: inset 0 0 0 var(--hw) color-mix(in srgb, var(--danger) 30%, transparent);
+}
+/* raised keys and white wells */
+.chapterApp:not(.tableMode) button, .chapterApp:not(.tableMode) input, .chapterApp:not(.tableMode) select {
+  margin: 0; min-height: 30px; height: 30px; padding: 0 11px; border: 0; border-radius: var(--r-s); font: 500 13px/1 var(--font-ui); letter-spacing: inherit; color: var(--ink);
+  transition: transform var(--fast) var(--ease), filter var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.chapterApp:not(.tableMode) button {
+  background: linear-gradient(var(--raised), var(--raised-2));
+  box-shadow: 0 0 0 var(--hw) var(--hair-2), 0 1px 1.5px var(--sh-c1), inset 0 1px 0 var(--rim);
+}
+.chapterApp:not(.tableMode) button:hover { filter: brightness(.975); background: linear-gradient(var(--raised), var(--raised-2)); }
+.chapterApp:not(.tableMode) button:active { transform: scale(.975); filter: brightness(.94); }
+.chapterApp:not(.tableMode) button:disabled { opacity: .45; pointer-events: none; }
+.chapterApp:not(.tableMode) > section > button:first-of-type, .chapterApp:not(.tableMode) button.primary {
+  background: linear-gradient(var(--go-top), var(--go-bottom)); color: #fff; font-weight: 600; text-shadow: 0 -.5px 0 rgba(0,40,20,.22);
+  box-shadow: 0 0 0 var(--hw) var(--go-edge), inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px color-mix(in srgb, var(--go-edge) 40%, transparent), 0 4px 10px -3px color-mix(in srgb, var(--go-edge) 45%, transparent);
+}
+.chapterApp:not(.tableMode) input, .chapterApp:not(.tableMode) select {
+  width: 100%; min-width: 0; max-width: 100%; background: light-dark(#fff, rgba(255,255,255,.05)); font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 var(--hw) var(--hair-2), inset 0 1px 1.5px var(--sh-c1);
+}
+.chapterApp:not(.tableMode) input:focus, .chapterApp:not(.tableMode) select:focus { box-shadow: 0 0 0 var(--hw) var(--tint), 0 0 0 3px var(--tint-ring); }
+@media (max-width: 760px) {
+  .chapterApp:not(.tableMode) > header { padding-right: 60px; }
+  .chapterApp:not(.tableMode) > header p { display: none; }
+  .chapterApp:not(.tableMode) > header span { display: none; }
+  .chapterApp:not(.tableMode) > section { grid-template-columns: minmax(0, 1fr); margin: 16px; width: auto; padding: 18px 16px; }
+  .chapterApp:not(.tableMode) > section > button { justify-self: stretch; }
+}
+
+/* ---------- table mode: the game's dark table stays; only the edge-panel frames get glass depth ---------- */
+.tableMode .edgeHandle { border-radius: var(--r-s); box-shadow: 0 1px 2px #0006; }
+.tableMode .edgeBody { border-radius: var(--r-l); box-shadow: 0 0 0 .5px #ffffff22, 0 22px 54px -12px #000a; -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
+
+/* ---------- ⚙ Settings: a toolbar icon button top right on the setup page, a small glass key beside the table ---------- */
+#peter-gear {
+  position: fixed; z-index: 1000; display: grid; place-items: center;
+  right: calc(12px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top));
+  width: 32px; height: 28px; padding: 0; min-height: 0 !important; border: 0; border-radius: var(--r-s);
+  background: none; color: var(--ink-2); cursor: default;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+#peter-gear svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
+#peter-gear:hover { background: var(--fill-1); color: var(--ink); }
+#peter-gear:active, #peter-gear[aria-expanded="true"] { background: var(--fill-2); color: var(--ink); transform: scale(.96); }
+body:has(.tableMode) #peter-gear {
+  top: auto; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + var(--kb) + env(safe-area-inset-bottom));
+  width: 36px; height: 36px; border-radius: 50%; color: #f3e9d6; background: #152724cc;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 .5px #ffffff33, 0 2px 8px #0006; opacity: .85;
+}
+body:has(.tableMode) #peter-gear:hover { opacity: 1; background: #152724; color: #fff; }
+/* The purple update light (ranch-kit code-light): top right beside the gear, clear of the game; the list it opens drops below it. */
 #codeLight {
   position: fixed; z-index: 1002;
-  top: calc(8px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
+  top: calc(8px + env(safe-area-inset-top)); right: calc(52px + env(safe-area-inset-right));
 }
+body:has(.tableMode) #codeLight { right: calc(10px + env(safe-area-inset-right)); top: calc(44px + env(safe-area-inset-top)); }
 
+/* settings popover: glass sheet */
 #peter-menu {
   position: fixed; z-index: 1001;
-  right: calc(10px + env(safe-area-inset-right)); bottom: calc(62px + var(--kb) + env(safe-area-inset-bottom));
-  width: min(360px, calc(100vw - 20px)); max-height: calc(100% - 90px - var(--kb)); overflow: auto; box-sizing: border-box;
-  background: #fbf6ea; color: #3a2a1a; border: 1.5px solid #8c2b2b; border-radius: 14px;
-  box-shadow: 0 8px 28px #3a2a1a44; padding: 14px 16px;
-  font: 15px/1.4 -apple-system, system-ui, sans-serif; text-align: left;
+  right: calc(12px + env(safe-area-inset-right)); top: calc(56px + env(safe-area-inset-top));
+  width: min(360px, calc(100vw - 20px)); max-height: calc(100% - 76px - var(--kb)); overflow: auto; box-sizing: border-box;
+  background: light-dark(#fff, #2a2d36); color: var(--ink); border: 0; border-radius: var(--r-l);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: var(--sh-3), inset 0 1px 0 var(--rim); padding: 12px 14px;
+  font: 400 13px/1.45 var(--font-ui); letter-spacing: -.003em; text-align: left; animation: pm-pop var(--med) var(--ease); transform-origin: top right;
 }
-#peter-menu h3 { margin: 12px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #8c2b2b; }
+body:has(.tableMode) #peter-menu { top: auto; bottom: calc(56px + var(--kb) + env(safe-area-inset-bottom)); transform-origin: bottom right; }
+@keyframes pm-pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+#peter-menu h3 { margin: 14px 0 6px; font: 600 11px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 #peter-menu h3:first-child { margin-top: 0; }
 #peter-menu .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
-#peter-menu .muted { color: #7a6a58; font-size: 13px; }
+#peter-menu .muted { color: var(--ink-2); font-size: 12px; }
 #peter-menu button {
-  min-height: 40px; padding: 6px 14px; border-radius: 9px; border: 1px solid #8c2b2b;
-  background: #fff; color: #8c2b2b; font: inherit; cursor: pointer;
+  min-height: 28px; padding: 0 11px; border: 0; border-radius: var(--r-s); font: 500 13px/1 var(--font-ui); color: var(--ink); cursor: default;
+  background: linear-gradient(var(--raised), var(--raised-2));
+  box-shadow: 0 0 0 var(--hw) var(--hair-2), 0 1px 1.5px var(--sh-c1), inset 0 1px 0 var(--rim);
+  transition: transform var(--fast) var(--ease), filter var(--fast) var(--ease);
 }
-/* The one default action is filled green (the game's own teal-green) and Enter does it (AW UI rule, 27 Oct 2026). */
-#peter-menu button.primary { background: #215f57; border-color: #215f57; color: #fff; font-weight: 650; }
-#peter-menu button.primary:hover { background: #184a44; }
-#peter-menu button kbd { font: 12px/1 inherit; opacity: .8; margin-left: 4px; }
-#peter-menu button:disabled { opacity: .5; cursor: default; }
+#peter-menu button:hover { filter: brightness(.975); }
+#peter-menu button:active { transform: scale(.975); filter: brightness(.94); }
+/* The one default action is filled green and Enter does it (AW UI rule, 27 Oct 2026). */
+#peter-menu button.primary {
+  background: linear-gradient(var(--go-top), var(--go-bottom)); color: #fff; font-weight: 600; text-shadow: 0 -.5px 0 rgba(0,40,20,.22);
+  box-shadow: 0 0 0 var(--hw) var(--go-edge), inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px color-mix(in srgb, var(--go-edge) 40%, transparent), 0 4px 10px -3px color-mix(in srgb, var(--go-edge) 45%, transparent);
+}
+#peter-menu button.primary:hover { filter: brightness(1.05); }
+#peter-menu button kbd {
+  font: 500 11px/1 var(--font-ui); margin-left: 4px; padding: 2px 5px; border-radius: 5px; background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 var(--hw) rgba(255,255,255,.3);
+}
+#peter-menu button:disabled { opacity: .45; pointer-events: none; }
 #peter-menu ul { list-style: none; margin: 4px 0; padding: 0; }
-#peter-menu li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #eadfca; }
-#peter-menu li button { min-height: 34px; padding: 3px 10px; font-size: 13px; }
+#peter-menu li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: var(--hw) solid var(--hair); }
+#peter-menu li button { min-height: 24px; padding: 0 8px; font-size: 12px; border-radius: 6px; }
 #peter-menu textarea {
-  width: 100%; box-sizing: border-box; min-height: 70px; border-radius: 9px; border: 1px solid #c9b896;
-  padding: 8px; font: inherit; background: #fff; color: inherit; resize: vertical;
+  width: 100%; box-sizing: border-box; min-height: 70px; border: 0; border-radius: var(--r-s); padding: 8px; font: inherit; resize: vertical; cursor: text;
+  background: light-dark(#fff, rgba(255,255,255,.05)); color: inherit; box-shadow: 0 0 0 var(--hw) var(--hair-2), inset 0 1px 1.5px var(--sh-c1);
 }
-#peter-menu label.toggle { display: flex; gap: 10px; align-items: center; cursor: pointer; }
-#peter-menu label.toggle input { width: 20px; height: 20px; accent-color: #8c2b2b; }
-#peter-menu .drop { border: 1.5px dashed #c9b896; border-radius: 10px; padding: 8px; }
-#peter-menu.dragging .drop { border-color: #8c2b2b; background: #f6e9e9; }
-#peter-menu .error { color: #a31616; cursor: pointer; }
-#peter-menu .error[data-hint]::after { content: " · " attr(data-hint); color: #7a6a58; font-size: 12px; }
-#peter-menu .error.sent { color: #215f57; }
+#peter-menu textarea:focus { box-shadow: 0 0 0 var(--hw) var(--tint), 0 0 0 3px var(--tint-ring); }
+#peter-menu label.toggle { display: flex; gap: 10px; align-items: center; cursor: default; }
+#peter-menu label.toggle input { width: 18px; height: 18px; accent-color: var(--tint); }
+#peter-menu .drop { border: var(--hw) dashed var(--hair-2); border-radius: var(--r-m); padding: 8px; }
+#peter-menu.dragging .drop { border-color: var(--tint); background: var(--tint-fill); }
+#peter-menu .error { color: var(--danger); cursor: pointer; }
+#peter-menu .error[data-hint]::after { content: " · " attr(data-hint); color: var(--ink-3); font-size: 12px; }
+#peter-menu .error.sent { color: var(--go); }
 
 /* Errors stay until closed with ×; a tap sends one to the MS chat (Peter's rule, 4 Nov 2026). At most 3 show, plus "+N more". */
 #peter-errors {
@@ -68,28 +205,32 @@ button, [role="button"], select { touch-action: manipulation; }
 }
 #peter-errors > div { pointer-events: auto; }
 #peter-errors .err {
-  position: relative; background: #a31616; color: #fff; border-radius: 10px; padding: 10px 44px 10px 14px;
-  font: 15px/1.35 -apple-system, system-ui, sans-serif; box-shadow: 0 4px 16px #0004; cursor: pointer;
+  position: relative; background: var(--danger); color: #fff; border-radius: var(--r-m); padding: 9px 44px 9px 13px;
+  font: 500 13px/1.4 var(--font-ui); box-shadow: 0 0 0 var(--hw) rgba(0,0,0,.12), 0 8px 24px -6px rgba(0,0,0,.4); cursor: pointer;
 }
-#peter-errors .err .hint { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }
-#peter-errors .err.sent { background: #215f57; }
+#peter-errors .err .hint { display: block; font-size: 11px; opacity: .85; margin-top: 2px; }
+#peter-errors .err.sent { background: var(--go); }
 #peter-errors .err .x {
-  position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none;
-  color: inherit; font: 24px/1 -apple-system, system-ui, sans-serif; cursor: pointer;
+  position: absolute; top: 0; right: 0; width: 44px; height: 100%; border: 0; background: none;
+  color: inherit; font: 22px/1 var(--font-ui); cursor: pointer;
 }
 #peter-errors .more {
-  align-self: center; background: #3a2a1a; color: #fbf6ea; border-radius: 999px; padding: 3px 12px;
-  font: 13px/1.4 -apple-system, system-ui, sans-serif;
+  align-self: center; background: rgba(32,35,43,.92); color: #fff; border-radius: var(--r-pill); padding: 3px 12px;
+  font: 500 11px/1.4 var(--font-ui);
 }
 
+/* glass toast */
 #peter-toast {
   position: fixed; z-index: 1002; left: 50%; transform: translateX(-50%);
   bottom: calc(66px + var(--kb) + env(safe-area-inset-bottom)); max-width: min(520px, 90vw);
-  background: #3a2a1a; color: #fbf6ea; padding: 10px 16px; border-radius: 10px;
-  font: 15px/1.35 -apple-system, system-ui, sans-serif; box-shadow: 0 4px 16px #0004;
+  background: light-dark(rgba(32,35,43,.92), rgba(62,66,78,.94)); color: #fff; padding: 0 16px; min-height: 38px; display: flex; align-items: center; border-radius: var(--r-pill);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  font: 500 13px/1.35 var(--font-ui); box-shadow: 0 0 0 var(--hw) rgba(255,255,255,.12), 0 8px 28px -6px rgba(0,0,0,.42);
 }
 
 /* Touch screens: a 20 px purple light with a 44 × 44 tap area (AW UI rule, 23 Oct 2026). Desktop keeps the small dot. */
 @media (pointer: coarse) {
   #codeLight { width: 44px; height: 44px; }
+  #peter-gear { width: 44px; height: 44px; }
 }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
