@@ -173,7 +173,31 @@
     <textarea id="pm-request" data-ranch-drop-images placeholder="What should change? Enter sends. Paste or drop pictures."></textarea>
     <div class="row"><button type="button" id="pm-send">Send</button><span class="muted" id="pm-sent"></span></div>
     <div class="error" id="pm-send-error" hidden></div>`;
-  document.body.append(gear, menu, toast, errBox);
+  // The ⚙ sits in a small fixed cluster with the kit's Mailroom tray and Requests buttons (UI-UX "Inbox, Requests and
+  // click records": always on the main page, standard icons; AW audit 18 Nov 2026). The game owns the page layout, so the
+  // kit top bar is mounted off-screen and only its two buttons are moved into the cluster; they keep the bar's panels.
+  const tools = document.createElement('div');
+  tools.id = 'peter-tools';
+  tools.append(gear);
+  document.body.append(tools, menu, toast, errBox);
+  (async () => {
+    try {
+      await window.RanchKit.load('topbar');
+      const hold = document.createElement('div'); hold.hidden = true; document.body.append(hold);
+      hold.id = 'peter-topbar-hold';
+      const bar = window.RanchTopbar.mount({
+        app: 'Mightier than the Sword', into: '#peter-topbar-hold', usage,
+        requests: { count: false, send: '/api/requests', header: 'X-Peter-UI' },
+        mailroom: { url: location.hostname.endsWith('.ts.net') ? 'https://inbox.tailc02ac4.ts.net/?embed=1' : 'http://127.0.0.1:42070/?embed=1' },
+      });
+      for (const n of ['mailroom', 'requests']) {
+        const b = bar.el.querySelector(`[data-u="top:${n}"]`);
+        if (b) tools.insertBefore(b, gear);
+      }
+      const countOpen = () => api('/api/requests').then((l) => bar.setRequests((l || []).filter((r) => !r.done).length)).catch(() => {});
+      countOpen(); setInterval(countOpen, 45000);
+    } catch (e) { console.warn('kit top bar buttons did not load', e); }
+  })();
 
   const after = sessionStorage.getItem('peter-after-reload');
   if (after) { sessionStorage.removeItem('peter-after-reload'); say(after, 7000); }
