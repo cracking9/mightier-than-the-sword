@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds /Applications/Mightier than the Sword.app from the house window template (window-main.swift: a copy of
-# ~/Projects/chat-archive/macos/window/main.swift, which gives ⌘Q, the Alt-Tab icon cover and in-app Inbox).
+# Builds /Applications/Mightier than the Sword.app from the house window template (window-main.swift: a verbatim copy of
+# ~/Projects/ranch-kit/macos/window/main.swift; re-copy it on kit updates: find, ⌘W hide, quiet keys, frame rules, Hitching Post).
 # The server is the launch agent blue.beard.mightier-than-the-sword on 42200 (peter/macos/install-server.sh), so no
 # start helper. Signed with "Beard Blue Local Apps" so a rebuild keeps its macOS grants. Quits the running app first and rebuilds it in place.
 set -e
