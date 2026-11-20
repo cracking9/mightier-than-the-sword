@@ -5,3 +5,4 @@
 2026-11-18 nu-019: picture-only Request accepted (peter/server.py add_request) - applied by AW
 2026-11-18 nu-001 nu-009 nu-013 nu-016 nu-018 (+ Hitching Post dock/badges): peter/macos/window-main.swift replaced by the ranch-kit window shell, app rebuilt - MS
 2026-11-18 nu-023: Glasshouse look (peter/web/peter.css, peter/web/peter.js gear icon, peter/macos/install-app.sh WAGlass=1; setup page and wrapper chrome only, the dark game table keeps its own artwork; window app needs a reinstall for WAGlass) - applied by AW
+- 2026-11-20 AW: request_queue_size 128 in peter/server.py (Tailscale Serve 502s / blank iPhone pages).

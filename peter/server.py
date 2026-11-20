@@ -796,6 +796,9 @@ def main():
         print(f"{now()} no build yet; building", flush=True)
         start_job("build", build_job, "server")
     threading.Thread(target=self_restart_watch, daemon=True).start()
+    # Listen queue 128, not the stdlib's 5: Tailscale Serve opens many connections at once on a phone load and a full
+    # queue resets the extra ones (502s = blank screens on iPhone; AW, 20 Nov 2026).
+    ThreadingHTTPServer.request_queue_size = 128
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     print(f"{now()} {APP} on http://127.0.0.1:{PORT} (tailnet https://{TAILNET}:{PORT})", flush=True)
     httpd.serve_forever()
