@@ -188,7 +188,7 @@
       const bar = window.RanchTopbar.mount({
         app: 'Mightier than the Sword', into: '#peter-topbar-hold', usage,
         requests: { count: false, send: '/api/requests', header: 'X-Peter-UI' },
-        mailroom: { url: location.hostname.endsWith('.ts.net') ? 'https://inbox.tailc02ac4.ts.net/?embed=1' : 'http://127.0.0.1:42070/?embed=1' },
+        mailroom: { url: location.hostname.endsWith('.ts.net') ? 'https://mailroom.tailc02ac4.ts.net/?embed=1' : 'http://127.0.0.1:42070/?embed=1' },
       });
       for (const n of ['mailroom', 'requests']) {
         const b = bar.el.querySelector(`[data-u="top:${n}"]`);
