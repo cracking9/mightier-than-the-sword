@@ -53,6 +53,6 @@ Peter's rules changes of 28 Nov 2026. They override the older Chapters rules in 
 - Books tab, page spaces: "[N ink]" became "[N twist card(s)]"; "[N cards]" and Journey's "[N subplot(s)]" became "[N <book's genre> subplot(s)]". "[N overflow inklings]" became "[N backstory]". Special ◇ and place book are unchanged.
 
 ## Still to line up (not changed yet)
-- Twists tab still has an "ink cost" column, and the Characters/Twists/Bookmarks text still says ink in places (e.g. "Gain X ink", "0 ink after paying").
+- Twists tab still has an "ink cost" column, and two unnamed rows below its main list (one marked future idea) still say ink: "if you have 0 ink after paying for this" and "Gain X ink". No Characters or Bookmarks text mentions ink.
 - scripts/sync-sheet.py expects columns the sheet no longer has (ability type, ability cost), so it can't rebuild the app data until it's updated.
 - The digital build and simulator still play the old rules.
