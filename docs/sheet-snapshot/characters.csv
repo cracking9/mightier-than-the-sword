@@ -1,0 +1,15 @@
+"copies","name","power","ability name","text","genre","status","genre mechanical theme","","","","","","","","","","","","","","","",""
+"1","Captain Nemo","0","The Nautilus","When moving, Captain Nemo may carry any number of your <backstory/>","Voyages","","moving backstory inklings","","","","","","","","","","","","","","","",""
+"1","Phileas Fogg","1","A Most Extraordinary Journey","When you draw <subplot/>, move any number of your <backstory/> to or from Phileas's <book/>","Voyages","","moving backstory inklings","","","","","","","","","","","","","","","",""
+"1","Ichthyosaur","3","Ancient Seas","When Ichthyosaur <movestobook/>, you may move any 1 <backstory/> from there to another <book/>","Voyages","","moving backstory inklings","","","","","","","","","","","","","","","",""
+"1","Achilles","4","Menis","If Achilles would win <conflict/> by 4 or more, -10 <conflict/>","Epics","","completing Epic sublots / character growth","","","","","","","","","","","","","","","",""
+"1","Odysseus","1","A Cunning Plan","At the start of any <conflict/> with Odysseus, play 1 <twist/>","Epics","","completing Epic sublots / character growth","","","","","","","","","","","","","","","",""
+"1","Epeius","2","The Wooden Horse","Place the 3 Trojan Horses at the start of the game. Whenever you complete <subplot/> or visit <middle/>, you may pick up and return or switch any 2","Epics","","completing Epic sublots / character growth","","","","","","","","","","","","","","","",""
+"1","Dracula","0","Voivode","At the start of any <conflict/> here, replace the first <pagemeeple/> with 1 of yours","Gothic Horror","","Replacing page inklings","","","","","","","","","","","","","","","",""
+"1","Frankenstein’s Creature","3","I Ought to Be Thy Adam","When any of your <inkling/> at this location is moved, erased, or replaced, gain <backstory/> here","Gothic Horror","","Replacing page inklings","","","","","","","","","","","","","","","",""
+"1","Dr. Jekyll / Mr. Hyde","1","The Other Self","Flip a coin at the start of the game and whenever you complete a <subplot/>.
+H: Whenever Dr. Jekyll <movestobook/>, move 1 <pageinkling/> to <backstory/>
+T: Mr. Hyde has +3<conflict/>","Gothic Horror","","Replacing page inklings","","","","","","","","","","","","","","","",""
+"3","Odysseus cards","","Flip when an <epic-subplot/> is completed","Odysseus may play +1 <twist/> at the start of <conflict/>","","","","","","","","","","","","","","","","","","",""
+"3","Trojan Horse cards","","Flip when an <epic-subplot/> is completed","The real Trojan Horse gives +1<conflict/>","","","","","","","","","","","","","","","","","","",""
+"3","Achilles cards","","Flip when an <epic-subplot/> is completed","Achilles has +2<conflict/>","","","","","","","","","","","","","","","","","","",""
