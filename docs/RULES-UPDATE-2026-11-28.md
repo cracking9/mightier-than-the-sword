@@ -2,6 +2,11 @@
 
 Peter's rules changes of 28 Nov 2026. They override the older Chapters rules in [RULES.md](RULES.md) and [PLAYTEST_RULES.md](PLAYTEST_RULES.md) wherever they disagree (those files are generated from the old build and not yet rewritten). Card content is the sheet, snapshotted the same day in [sheet-snapshot/](sheet-snapshot/).
 
+## Terms
+- `<page/>` (in the sheet also `<pageinkling/>`): one of your inklings on a page space.
+- `<backstory/>`: one of your inklings in a book's backstory, the area that used to be called the overflow. Sometimes it means the backstory area itself.
+- "Overflow" is retired: read it as backstory wherever it still appears.
+
 ## 1. The Shelf (central book)
 - Every game has a central book, **the Shelf**. It carries the Central Space actions (sheet, Books tab, "Central Space" row):
   1. backstory ≠ backstory (place 2 backstory on different books)
@@ -45,9 +50,9 @@ Peter's rules changes of 28 Nov 2026. They override the older Chapters rules in 
 - A subplot gained from a page space is of that book's genre unless the space says "any". In the sheet, "[1 cards]" spaces now read as "[1 <genre> subplot]".
 
 ## Sheet changes made with this update
-- Books tab, page spaces: "[N ink]" became "[N twist card(s)]"; "[N cards]" and Journey's "[N subplot(s)]" became "[N <book's genre> subplot(s)]". Overflow inklings, special ◇ and place book are unchanged.
+- Books tab, page spaces: "[N ink]" became "[N twist card(s)]"; "[N cards]" and Journey's "[N subplot(s)]" became "[N <book's genre> subplot(s)]". "[N overflow inklings]" became "[N backstory]". Special ◇ and place book are unchanged.
 
 ## Still to line up (not changed yet)
-- Twists tab still has an "ink cost" column, and the Characters/Twists/Bookmarks text still says ink, inklings and "overflow inklings" in places.
+- Twists tab still has an "ink cost" column, and the Characters/Twists/Bookmarks text still says ink in places (e.g. "Gain X ink", "0 ink after paying").
 - scripts/sync-sheet.py expects columns the sheet no longer has (ability type, ability cost), so it can't rebuild the app data until it's updated.
 - The digital build and simulator still play the old rules.
