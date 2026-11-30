@@ -15,6 +15,7 @@ BUFF = ('M9.4 9C9.2 5.6 6.8 5.4 6.6 7.4L6.7 5.9C7.6 4.6 7 2.4 4.9 2.4C2.9 2.4 2.
         'L8.9 12.4L8.6 15.6L6.4 22H11.3L12 18.8L12.7 22H17.6L15.4 15.6L15.1 12.4L18.6 12.4C20.2 12.4 21.4 11.6 21.4 9.8L21.2 5.9'
         'C21.9 4.3 21.1 2.4 19.1 2.4C17 2.4 16.4 4.6 17.3 5.9L17.4 7.4C17.2 5.4 14.8 5.6 14.6 9Z')
 STAR ='<path d="M12 7.2 L13.4 10.6 L16.8 12 L13.4 13.4 L12 16.8 L10.6 13.4 L7.2 12 L10.6 10.6 Z" fill="#FFFFFF"/>'
+S_TEXT = '<text x="12" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="12" fill="#FFFFFF">S</text>'
 ICONS = {
     # one of your inklings anywhere
     'inkling': svg(meeple(2, 0.75, 0.5)),
@@ -29,6 +30,12 @@ ICONS = {
     'face-down-twist': svg(card('#4A2F63', '<rect x="8" y="4.8" width="8" height="14.4" rx="1" fill="none" stroke="#C9B4DC" stroke-width="1"/><path d="M12 8.5 L14 12 L12 15.5 L10 12 Z" fill="#C9B4DC"/>')),
     # a subplot of any genre (subplot green, star = any)
     'anysubplot': svg(card('#207E71', STAR)),
+    # subplot (Peter 30 Nov: a card with an S)
+    'subplot': svg(card('#207E71', S_TEXT)),
+    # complete a subplot: the subplot card with a gold tick badge
+    'completesubplot': svg(card('#207E71', S_TEXT) +
+                           '<circle cx="17.6" cy="17.6" r="5" fill="#E0A526" stroke="#243A47" stroke-width="1.2"/>'
+                           '<path d="M15.3 17.7l1.6 1.6 3.1-3.3" fill="none" stroke="#243A47" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'),
 }
 for name, s in ICONS.items():
     (OUT / f'{name}.svg').write_text(s)
