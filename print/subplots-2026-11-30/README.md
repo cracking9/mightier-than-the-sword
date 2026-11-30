@@ -1,10 +1,10 @@
 # Subplot cards, 30 November 2026
 
-The 21 subplots on the sheet's Subplots tab. Built in Print Shop (Chapters game, design "Subplots (30 Nov)"), a copy of the Twists (30 Nov) layout.
+The 21 subplots on the sheet's Subplots tab. Built in Print Shop (Chapters game, design "Subplots (30 Nov)"), built from the Twists (30 Nov) layout.
 
-- **Size:** mini euro, like the twists. On CS3 it maps to the Mini Deck.
+- **Size:** poker, 2.5 x 3.5 in (Peter, 30 Nov: "Subplot cards need to be poker-size"). On CS3 it is the Poker Deck.
 - **Look:** the effect text fills the card, with inline icons. The background is a light wash of the subplot's genre: blue for Voyages, green for Epics, purple for Gothic Horror. No name is printed, as on the twists.
-- **Printing:** [subplots-mini-euro-cutlines.pdf](subplots-mini-euro-cutlines.pdf), with cut lines.
+- **Printing:** [subplots-poker-cutlines.pdf](subplots-poker-cutlines.pdf), with cut lines.
 - **Tabletop Simulator:** [tts-face.png](tts-face.png) is the face sheet.
 - **Icons ([icons/](icons/)):**
   - `vabook`, `epbook`, `ghbook`: the book icon filled with the genre's colour (Peter: "each book is just a book specifically of that genre, can be represented by color").
