@@ -27,7 +27,7 @@ ICONS = {
     # twist card (Peter 30 Nov: a card with a capital T)
     'twist': svg(card('#79539A', '<path d="M8.4 6.6h7.2v2.3h-2.45v9.3h-2.3V8.9H8.4Z" fill="#FFFFFF"/>')),
     # face-down twist: the card back
-    'face-down-twist': svg(card('#4A2F63', '<rect x="8" y="4.8" width="8" height="14.4" rx="1" fill="none" stroke="#C9B4DC" stroke-width="1"/><path d="M12 8.5 L14 12 L12 15.5 L10 12 Z" fill="#C9B4DC"/>')),
+    'face_down_twist': svg(card('#4A2F63', '<rect x="8" y="4.8" width="8" height="14.4" rx="1" fill="none" stroke="#C9B4DC" stroke-width="1"/><path d="M12 8.5 L14 12 L12 15.5 L10 12 Z" fill="#C9B4DC"/>')),
     # a subplot of any genre (subplot green, star = any)
     'anysubplot': svg(card('#207E71', STAR)),
     # subplot (Peter 30 Nov: a card with an S)

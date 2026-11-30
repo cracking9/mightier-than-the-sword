@@ -9,7 +9,8 @@ The 56 twists (60 cards) on the sheet's Twists tab. Built in Print Shop (Chapter
 - **Icons ([icons/](icons/)):**
   - `twist`: a card with a capital T.
   - `buff`: a meeple flexing its biceps.
-  - `inkling`, `page`, `face-down-twist`, `anysubplot`.
+  - `inkling`, `page`, `face_down_twist`, `anysubplot`, `subplot` (a card with an S), `completesubplot`.
+  - Names use underscores, not hyphens: CS3 renames hyphens, which would break the text tags.
   - [twist_icons.py](twist_icons.py) draws all of them.
 - **Scripts:**
   - [twists_2026_11_30.py](twists_2026_11_30.py) reloads the card data from the sheet.
