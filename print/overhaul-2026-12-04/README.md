@@ -7,7 +7,7 @@ The new look for every component, one design per component. Built in Print Shop 
   - Cards: character card, epic power-up card, twist card, subplot card, player reference card.
   - Tiles and tokens: book tile, genre marker, character token, Trojan horse tokens, bookmark, order numbers, Jekyll and Hyde coin, Inklings, Inklords, plotline marker.
   - Boards: plotline track (Half Board, 5 × 10 in).
-- **The Bookshelf ([boards/the-bookshelf.png](boards/the-bookshelf.png)):** Large Hex Mat, 9.5 × 8.25 in. It is wider than a Letter page, so it is here as a full-size picture instead of a PDF. [boards/plotline-track.png](boards/plotline-track.png) is the plotline at full size too.
+- **The Bookshelf ([boards/the-bookshelf.png](boards/the-bookshelf.png)):** Large Hex Mat, 9.5 × 8.25 in. It is wider than a Letter page, so it is here as a full-size picture instead of a PDF. [boards/plotline-track-v2.png](boards/plotline-track-v2.png) is the plotline at full size too (v2, 4 Dec: every page-Inkling reward is now a backstory Inkling; [plotline-track.png](boards/plotline-track.png) is the earlier version).
 - **Plotline:** the three-icon version is the one in use.
 - **Scripts ([scripts/](scripts/)):**
   - `build_cards.py`, `build_book.py`, `build_boards.py`, `build_art.py` and `build_backs.py` build the designs and pictures; `oh_lib.py` is their shared helper.
